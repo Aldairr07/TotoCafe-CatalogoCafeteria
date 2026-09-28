@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="CatalogoCafeteria.Api/CatalogoCafeteria.Api.csproj" />
   <Project Path="CatalogoCafeteria/CatalogoCafeteria.csproj" />
 </Solution>
