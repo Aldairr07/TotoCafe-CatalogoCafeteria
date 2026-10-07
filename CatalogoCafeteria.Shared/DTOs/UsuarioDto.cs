@@ -6,15 +6,13 @@ namespace CatalogoCafeteria.Shared.DTOs
 {
     public class UsuarioDto
     {
-        public int IdUsuario { get; set; }
-        public int IdRol { get; set; }
+        public string IdUsuario { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
 
-        public RolDto? Rol { get; set; }
+        public List<string> Roles { get; set; } = new();
 
-        public List<MenuDiarioDto> MenusDiarios { get; set; } = new();
     }
 }

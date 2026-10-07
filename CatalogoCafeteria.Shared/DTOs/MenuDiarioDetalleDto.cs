@@ -11,9 +11,6 @@ namespace CatalogoCafeteria.Shared.DTOs
         public int IdProducto { get; set; }
         public bool Disponible { get; set; }
         public decimal? PrecioEspecial { get; set; }
-
-        public MenuDiarioDto? MenuDiario { get; set; }
-
         public ProductoDto? Producto { get; set; }
     }
 }

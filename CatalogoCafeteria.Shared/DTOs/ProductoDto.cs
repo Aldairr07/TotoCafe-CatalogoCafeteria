@@ -17,6 +17,5 @@ namespace CatalogoCafeteria.Shared.DTOs
 
         public CategoriaDto? Categoria { get; set; }
 
-        public List<MenuDiarioDetalleDto> MenusDiarios { get; set; } = new();
     }
 }
