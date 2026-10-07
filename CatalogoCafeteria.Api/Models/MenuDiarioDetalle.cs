@@ -4,7 +4,8 @@ public class MenuDiarioDetalle
 {
     public int Id { get; set; }
     public bool Disponible { get; set; } = true;
-    public decimal? PrecioEspecial { get; set; }
+
+    public decimal PrecioDia { get; set; }
 
     public int MenuDiarioId { get; set; }
     public virtual MenuDiario MenuDiario { get; set; } = null!;
