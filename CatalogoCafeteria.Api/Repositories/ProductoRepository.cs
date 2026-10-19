@@ -14,9 +14,12 @@ namespace CatalogoCafeteria.Api.Repositories
             _db = db;
         }
 
-        public Task<Producto> CreateProductoAsync(Producto producto)
+        public async Task<Producto> CreateProductoAsync(Producto producto)
         {
-            throw new NotImplementedException();
+            await _db.Productos.AddAsync(producto);
+            await _db.SaveChangesAsync();
+
+            return producto;
         }
 
     }

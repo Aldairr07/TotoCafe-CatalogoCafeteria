@@ -12,7 +12,7 @@ namespace CatalogoCafeteria.Api.Services
         {
             this._repository = repository;
         }
-        public Task<Categoria> GetCategoriaByIdAsync(int categoriaId)
+        public Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
         {
             throw new NotImplementedException();
         }

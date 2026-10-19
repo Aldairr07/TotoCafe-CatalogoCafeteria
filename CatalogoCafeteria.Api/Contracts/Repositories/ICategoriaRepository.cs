@@ -4,6 +4,6 @@ namespace CatalogoCafeteria.Api.Contracts.Repositories
 {
     public interface ICategoriaRepository
     {
-        Task <Categoria> GetCategoriaByIdAsync(int categoriaId);
+        Task <Categoria?> GetCategoriaByIdAsync(int categoriaId);
     }
 }

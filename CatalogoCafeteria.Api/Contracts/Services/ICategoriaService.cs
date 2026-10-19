@@ -4,7 +4,7 @@ namespace CatalogoCafeteria.Api.Contracts.Services
 {
     public interface ICategoriaService
     {
-        Task<Categoria> GetCategoriaByIdAsync(int categoriaId);
+        Task<Categoria?> GetCategoriaByIdAsync(int categoriaId);
 
 
     }

@@ -13,9 +13,9 @@ namespace CatalogoCafeteria.Api.Repositories
         {
            _db = db;
         }
-        public Task<Categoria> GetCategoriaByIdAsync(int categoriaId)
+        public async Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
         {
-            throw new NotImplementedException();
+            return await _db.Categorias.FirstOrDefaultAsync(c => c.Id == categoriaId);
         }
     }
 }

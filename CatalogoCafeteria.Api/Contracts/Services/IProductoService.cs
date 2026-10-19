@@ -1,10 +1,11 @@
 ﻿using CatalogoCafeteria.Api.Models;
+using CatalogoCafeteria.Shared.DTOs;
 
 namespace CatalogoCafeteria.Api.Contracts.Services
 {
     public interface IProductoService
     {
-        Task<Producto> CreateProductoAsync(Producto producto);
+        Task<Producto> CreateProductoAsync(ProductoDto producto);
 
     }
 }
