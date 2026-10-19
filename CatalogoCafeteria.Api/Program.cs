@@ -1,5 +1,9 @@
+using CatalogoCafeteria.Api.Contracts.Repositories;
+using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Data;
 using CatalogoCafeteria.Api.Models;
+using CatalogoCafeteria.Api.Repositories;
+using CatalogoCafeteria.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -97,6 +101,12 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
+builder.Services.AddScoped<IProductoService, ProductoService>();
+
+builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+builder.Services.AddScoped<ICategoriaService, CategoriaService>();
+
 
 var app = builder.Build();
 
