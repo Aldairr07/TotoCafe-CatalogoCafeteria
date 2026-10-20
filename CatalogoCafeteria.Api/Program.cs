@@ -1,9 +1,9 @@
+using CatalogoCafeteria.Api.Services;
 using CatalogoCafeteria.Api.Contracts.Repositories;
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Data;
 using CatalogoCafeteria.Api.Models;
 using CatalogoCafeteria.Api.Repositories;
-using CatalogoCafeteria.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,12 +13,13 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Registrar servicios
+builder.Services.AddScoped<JwtService>();
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 
+// Configuración de Swagger con autenticación JWT
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -27,24 +28,47 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "API para el menú diario y catálogo de productos",
     });
+
+    // Definir el esquema de autenticación Bearer
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Introduce el token JWT obtenido al iniciar sesión."
+    });
+
+    // Habilitar el uso del token desde Swagger
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
 });
 
+// Configuración de CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowBlazorWasm", policy =>
     {
-        policy.WithOrigins("https://localhost:7001", "http://localhost:5000") // URLs exactas de tu Blazor WASM
+        policy.WithOrigins(
+                "https://localhost:7001",
+                "http://localhost:5000")
               .AllowAnyMethod()
-              .AllowAnyHeader(); // Permite todos los headers, incluyendo 'Authorization'
+              .AllowAnyHeader();
     });
 });
 
+// Configuración de la base de datos
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
+// Configuración de ASP.NET Core Identity
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
@@ -61,6 +85,7 @@ builder.Services
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
+// Configuración JWT
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key no configurada.");
 
@@ -81,42 +106,44 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
-        options.TokenValidationParameters =
-            new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
 
-                ValidIssuer = jwtIssuer,
-                ValidAudience = jwtAudience,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
 
-                IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(jwtKey)
-                ),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)),
 
-                ClockSkew = TimeSpan.Zero
-            };
+            ClockSkew = TimeSpan.Zero
+        };
     });
 
+// Configuración de autorización
 builder.Services.AddAuthorization();
+
+// Registrar repositorios y servicios de productos
 builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 
+// Registrar repositorios y servicios de categorías
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 
-
 var app = builder.Build();
 
+// Configuración del entorno de desarrollo
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
 
-    app.UseSwaggerUI(c =>
+    app.UseSwaggerUI(options =>
     {
-        c.SwaggerEndpoint(
+        options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
             "Catálogo Cafetería API v1");
     });
@@ -126,12 +153,14 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowBlazorWasm");
 
+// Autenticación antes de autorización
 app.UseAuthentication();
-
 app.UseAuthorization();
 
+// Registrar controladores
 app.MapControllers();
 
+// Crear roles y usuario administrador inicial, si corresponde
 await IdentitySeeder.SeedAsync(
     app.Services,
     app.Configuration);
