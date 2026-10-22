@@ -54,8 +54,8 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowBlazorWasm", policy =>
     {
         policy.WithOrigins(
-                "https://localhost:7001",
-                "http://localhost:5000")
+                "https://localhost:7026",
+                "http://localhost:5261")
               .AllowAnyMethod()
               .AllowAnyHeader();
     });

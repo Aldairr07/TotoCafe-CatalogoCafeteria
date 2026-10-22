@@ -13,5 +13,12 @@ namespace CatalogoCafeteria.Api.Controllers
         {
             return Ok("Token JWT válido");
         }
+
+        [Authorize(Roles = "Administrador")]
+        [HttpGet("admin")]
+        public IActionResult ProbarAdministrador()
+        {
+            return Ok("Acceso permitido para Administrador");
+        }
     }
 }

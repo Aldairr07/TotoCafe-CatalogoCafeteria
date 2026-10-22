@@ -1,0 +1,16 @@
+﻿@page "/admin"
+
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Administración</PageTitle>
+
+<h1>Panel de Administración</h1>
+
+<p>
+    Bienvenido al área administrativa de CatalogoCafeteria.
+</p>
+
+<div class="alert alert-info">
+    Esta página solamente puede ser utilizada por usuarios
+    con el rol Administrador.
+</div>
