@@ -1,5 +1,4 @@
 ﻿@page "/admin"
-
 @attribute [Authorize(Roles = "Administrador")]
 
 <PageTitle>Administración</PageTitle>
@@ -14,3 +13,14 @@
     Esta página solamente puede ser utilizada por usuarios
     con el rol Administrador.
 </div>
+
+<h4>Gestión de productos</h4>
+
+<p>
+    Desde esta sección puedes administrar los productos
+    de la cafetería.
+</p>
+
+<a href="/admin/productos/crear" class="btn btn-primary">
+    Registrar producto
+</a>
