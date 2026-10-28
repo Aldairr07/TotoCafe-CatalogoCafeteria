@@ -1,6 +1,0 @@
-@CatalogoCafeteria.Api_HostAddress = http://localhost:5033
-
-GET {{CatalogoCafeteria.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
