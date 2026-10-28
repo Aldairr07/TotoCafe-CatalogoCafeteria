@@ -1,7 +1,18 @@
 ﻿@page "/"
+@attribute [Authorize]
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Bienvenida</PageTitle>
 
-<h1>Hello, world!</h1>
-
-Welcome to your new app.
+<div class="container py-5">
+    <div class="card shadow-sm">
+        <div class="card-body text-center">
+            <h1 class="display-5">¡Bienvenido a Catálogo Cafetería!</h1>
+            <p class="lead mt-3">
+                Has iniciado sesión correctamente.
+            </p>
+            <p class="text-muted">
+                Desde aquí podrás consultar el catálogo y las opciones disponibles.
+            </p>
+        </div>
+    </div>
+</div>

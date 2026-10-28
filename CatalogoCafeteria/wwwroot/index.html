@@ -1,11 +1,13 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CatalogoCafeteria</title>
     <base href="/" />
+
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
@@ -14,7 +16,11 @@
     <link href="manifest.webmanifest" rel="manifest" />
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+
     <script type="importmap"></script>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="js/googleAuth.js"></script>
 </head>
 
 <body>
@@ -31,8 +37,14 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
-</body>
 
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+
+    <script>
+        navigator.serviceWorker.register(
+            'service-worker.js',
+            { updateViaCache: 'none' }
+        );
+    </script>
+</body>
 </html>

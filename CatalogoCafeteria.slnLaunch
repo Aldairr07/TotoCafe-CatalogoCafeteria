@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "New Profile",
+    "Projects": [
+      {
+        "Path": "CatalogoCafeteria.Api\\CatalogoCafeteria.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "CatalogoCafeteria.Shared\\CatalogoCafeteria.Shared.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "CatalogoCafeteria\\CatalogoCafeteria.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
