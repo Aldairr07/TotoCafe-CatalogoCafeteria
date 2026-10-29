@@ -1,62 +1,51 @@
 ﻿@page "/login"
-
 @using CatalogoCafeteria.Models
 @using CatalogoCafeteria.Services
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Forms
+
+@implements IDisposable
 
 @inject AuthService AuthService
 @inject NavigationManager Navigation
+@inject IConfiguration Configuration
+@inject IJSRuntime JS
 
 <h3>Iniciar sesión</h3>
 
 <EditForm Model="@login" OnValidSubmit="IniciarSesion">
-
     <DataAnnotationsValidator />
-
     <ValidationSummary />
 
     <div class="mb-3">
-
-        <label class="form-label">
-            Correo electrónico
-        </label>
-
+        <label class="form-label">Correo electrónico</label>
         <InputText class="form-control"
                    @bind-Value="login.Email" />
-
         <ValidationMessage For="@(() => login.Email)" />
-
     </div>
 
     <div class="mb-3">
-
-        <label class="form-label">
-            Contraseña
-        </label>
-
+        <label class="form-label">Contraseña</label>
         <InputText class="form-control"
                    type="password"
                    @bind-Value="login.Password" />
-
         <ValidationMessage For="@(() => login.Password)" />
-
     </div>
 
     <button class="btn btn-primary"
             type="submit"
             disabled="@procesando">
-
-        @if (procesando)
-        {
-            <span>Iniciando sesión...</span>
-        }
-        else
-        {
-            <span>Iniciar sesión</span>
-        }
-
+        @(procesando ? "Iniciando sesión..." : "Iniciar sesión")
     </button>
-
 </EditForm>
+
+<div class="text-center my-3">
+    <span>O continúa con</span>
+</div>
+
+<div class="text-center">
+    <div id="googleButton" class="d-inline-block"></div>
+</div>
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
@@ -65,40 +54,99 @@
     </div>
 }
 
-@code
-{
+@code {
     private LoginDto login = new();
-
-    private string mensaje = string.Empty;
-
     private bool procesando;
+    private string mensaje = string.Empty;
+    private DotNetObjectReference<Login>? dotNetReference;
+    private bool googleInicializado;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || googleInicializado)
+            return;
+
+        var clientId = Configuration["Google:ClientId"];
+
+        if (string.IsNullOrWhiteSpace(clientId))
+        {
+            mensaje = "No se encontró Google:ClientId en la configuración.";
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            dotNetReference = DotNetObjectReference.Create(this);
+
+            await JS.InvokeVoidAsync(
+                "googleAuth.renderButton",
+                clientId,
+                dotNetReference
+            );
+
+            googleInicializado = true;
+        }
+        catch (JSException ex)
+        {
+            dotNetReference?.Dispose();
+            dotNetReference = null;
+
+            mensaje = "No se pudo cargar el botón de Google: " + ex.Message;
+            StateHasChanged();
+        }
+    }
 
     private async Task IniciarSesion()
     {
+        if (procesando)
+            return;
+
         procesando = true;
         mensaje = string.Empty;
 
         try
         {
-            var resultado =
-                await AuthService.LoginAsync(login);
-
-            if (!resultado.Exito)
-            {
-                mensaje = resultado.Mensaje;
-                return;
-            }
-
+            await AuthService.LoginAsync(login);
             Navigation.NavigateTo("/");
         }
-        catch
+        catch (Exception)
         {
-            mensaje =
-                "No fue posible comunicarse con el servidor.";
+            mensaje = "No se pudo iniciar sesión. Verifica tus datos.";
         }
         finally
         {
             procesando = false;
         }
+    }
+
+    [JSInvokable]
+    public async Task GoogleLoginCallback(string credential)
+    {
+        if (procesando)
+            return;
+
+        procesando = true;
+        mensaje = string.Empty;
+
+        try
+        {
+            await AuthService.LoginConGoogleAsync(credential);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo iniciar sesión con Google.";
+            StateHasChanged();
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        dotNetReference?.Dispose();
     }
 }

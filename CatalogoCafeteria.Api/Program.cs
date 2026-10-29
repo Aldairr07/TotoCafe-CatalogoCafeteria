@@ -13,13 +13,11 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registrar servicios
+
 builder.Services.AddScoped<JwtService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-
-// Configuración de Swagger con autenticación JWT
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -29,7 +27,7 @@ builder.Services.AddSwaggerGen(options =>
         Description = "API para el menú diario y catálogo de productos",
     });
 
-    // Definir el esquema de autenticación Bearer
+    
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
