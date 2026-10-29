@@ -23,5 +23,6 @@ builder.Services.AddScoped<AuthenticationStateProvider>(
     provider => provider.GetRequiredService<JwtAuthenticationStateProvider>());
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ProductoApiService>();
 
 await builder.Build().RunAsync();
