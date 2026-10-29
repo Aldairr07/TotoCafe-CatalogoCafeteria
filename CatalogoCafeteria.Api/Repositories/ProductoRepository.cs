@@ -22,5 +22,38 @@ namespace CatalogoCafeteria.Api.Repositories
             return producto;
         }
 
+        public async Task<IEnumerable<Producto>> GetProductosPublicosAsync()
+        {
+            // Solo devuelve productos activos cuya categoría también esté activa
+            return await _db.Productos
+                .Include(p => p.Categoria)
+                .Where(p => p.Activo && p.Categoria.Activo)
+                .OrderBy(p => p.Nombre)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<Producto>> GetProductosAdminAsync()
+        {
+            // Devuelve TODOS los productos (activos e inactivos) para administración
+            return await _db.Productos
+                .Include(p => p.Categoria)
+                .OrderByDescending(p => p.Id)
+                .ToListAsync();
+        }
+
+        public async Task<Producto?> GetProductoByIdAsync(int id)
+        {
+            return await _db.Productos
+                .Include(p => p.Categoria)
+                .FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+        public async Task<Producto> UpdateProductoAsync(Producto producto)
+        {
+            _db.Productos.Update(producto);
+            await _db.SaveChangesAsync();
+
+            return producto;
+        }
     }
 }

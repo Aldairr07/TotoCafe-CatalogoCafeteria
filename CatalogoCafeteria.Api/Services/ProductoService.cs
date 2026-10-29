@@ -9,17 +9,16 @@ namespace CatalogoCafeteria.Api.Services
     {
         private readonly IProductoRepository _productoRepository;
         private readonly ICategoriaRepository _categoriaRepository;
+
         public ProductoService(IProductoRepository productoRepository, ICategoriaRepository categoriaRepository)
         {
             this._productoRepository = productoRepository;
             this._categoriaRepository = categoriaRepository;
         }
+
         public async Task<Producto> CreateProductoAsync(ProductoDto producto)
         {
-            if(string.IsNullOrWhiteSpace(producto.Nombre))
-            {
-                throw new ArgumentException("El nombre del producto es obligatorio");
-            }
+            ValidarDatosProducto(producto);
 
             var categoria = await _categoriaRepository.GetCategoriaByIdAsync(producto.IdCategoria);
 
@@ -28,28 +27,129 @@ namespace CatalogoCafeteria.Api.Services
                 throw new ArgumentException("La categoría seleccionada no existe");
             }
 
-            if(!categoria.Activo)
+            if (!categoria.Activo)
             {
                 throw new ArgumentException("La categoría seleccionada está inactiva");
-            }
-
-            if (producto.ImagenUrl?.Length > 300)
-            {
-                throw new ArgumentException(
-                    "La URL de la imagen no puede superar 300 caracteres");
             }
 
             var product = new Producto
             {
                 Nombre = producto.Nombre.Trim(),
-                Descripcion = producto.Descripcion,
+                Descripcion = producto.Descripcion?.Trim(),
                 Precio = producto.Precio,
-                ImagenUrl = producto.ImagenUrl,
+                ImagenUrl = producto.ImagenUrl?.Trim(),
                 CategoriaId = producto.IdCategoria,
                 Activo = true
             };
 
             return await _productoRepository.CreateProductoAsync(product);
+        }
+
+        public async Task<IEnumerable<Producto>> GetProductosPublicosAsync()
+        {
+            return await _productoRepository.GetProductosPublicosAsync();
+        }
+
+        public async Task<IEnumerable<Producto>> GetProductosAdminAsync()
+        {
+            return await _productoRepository.GetProductosAdminAsync();
+        }
+
+        public async Task<Producto?> GetProductoByIdAsync(int id)
+        {
+            if (id <= 0)
+            {
+                throw new ArgumentException("El ID del producto no es válido.");
+            }
+
+            return await _productoRepository.GetProductoByIdAsync(id);
+        }
+
+        public async Task<Producto> UpdateProductoAsync(int id, ProductoDto productoDto)
+        {
+            if (id <= 0)
+            {
+                throw new ArgumentException("El ID del producto no es válido.");
+            }
+
+            var productoExistente = await _productoRepository.GetProductoByIdAsync(id);
+
+            if (productoExistente == null)
+            {
+                throw new KeyNotFoundException($"No se encontró el producto con ID {id}.");
+            }
+
+            ValidarDatosProducto(productoDto);
+
+            var categoria = await _categoriaRepository.GetCategoriaByIdAsync(productoDto.IdCategoria);
+
+            if (categoria == null)
+            {
+                throw new ArgumentException("La categoría seleccionada no existe.");
+            }
+
+            if (!categoria.Activo)
+            {
+                throw new ArgumentException("No se puede asignar una categoría inactiva al producto.");
+            }
+
+            // Actualizar campos permitidos según las reglas del modelo
+            productoExistente.Nombre = productoDto.Nombre.Trim();
+            productoExistente.Descripcion = productoDto.Descripcion?.Trim();
+            productoExistente.Precio = productoDto.Precio;
+            productoExistente.ImagenUrl = productoDto.ImagenUrl?.Trim();
+            productoExistente.CategoriaId = productoDto.IdCategoria;
+            productoExistente.Activo = productoDto.Activo;
+
+            return await _productoRepository.UpdateProductoAsync(productoExistente);
+        }
+
+        public async Task<Producto> DesactivarProductoAsync(int id)
+        {
+            if (id <= 0)
+            {
+                throw new ArgumentException("El ID del producto no es válido.");
+            }
+
+            var productoExistente = await _productoRepository.GetProductoByIdAsync(id);
+
+            if (productoExistente == null)
+            {
+                throw new KeyNotFoundException($"No se encontró el producto con ID {id}.");
+            }
+
+            // Aplicar baja lógica sin eliminar físicamente el registro
+            productoExistente.Activo = false;
+
+            return await _productoRepository.UpdateProductoAsync(productoExistente);
+        }
+
+        private static void ValidarDatosProducto(ProductoDto producto)
+        {
+            if (string.IsNullOrWhiteSpace(producto.Nombre))
+            {
+                throw new ArgumentException("El nombre del producto es obligatorio.");
+            }
+
+            if (producto.Nombre.Trim().Length > 150)
+            {
+                throw new ArgumentException("El nombre del producto no puede superar 150 caracteres.");
+            }
+
+            if (producto.Descripcion?.Length > 500)
+            {
+                throw new ArgumentException("La descripción no puede superar 500 caracteres.");
+            }
+
+            if (producto.Precio <= 0 || producto.Precio > 9999.99m)
+            {
+                throw new ArgumentException("El precio debe ser mayor a 0 y no exceder 9999.99.");
+            }
+
+            if (producto.ImagenUrl?.Length > 300)
+            {
+                throw new ArgumentException("La URL de la imagen no puede superar 300 caracteres.");
+            }
         }
     }
 }

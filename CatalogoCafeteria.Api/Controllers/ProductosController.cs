@@ -11,11 +11,89 @@ namespace CatalogoCafeteria.Api.Controllers
     public class ProductosController : ControllerBase
     {
         private readonly IProductoService _productoService;
+
         public ProductosController(IProductoService productoService)
         {
             this._productoService = productoService;
         }
 
+        // 1. CATÁLOGO PÚBLICO: Solo devuelve productos con Activo == true
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> ObtenerCatalogoPublico()
+        {
+            var productos = await _productoService.GetProductosPublicosAsync();
+
+            var resultado = productos.Select(p => new
+            {
+                p.Id,
+                p.Nombre,
+                p.Descripcion,
+                p.Precio,
+                p.ImagenUrl,
+                p.CategoriaId,
+                CategoriaNombre = p.Categoria?.Nombre,
+                p.Activo
+            });
+
+            return Ok(resultado);
+        }
+
+        // 2. CONSULTA ADMINISTRATIVA: Incluye productos activos e inactivos
+        [HttpGet("admin")]
+        [Authorize(Roles = Roles.Administrador)]
+        public async Task<IActionResult> ObtenerProductosAdmin()
+        {
+            var productos = await _productoService.GetProductosAdminAsync();
+
+            var resultado = productos.Select(p => new
+            {
+                p.Id,
+                p.Nombre,
+                p.Descripcion,
+                p.Precio,
+                p.ImagenUrl,
+                p.CategoriaId,
+                CategoriaNombre = p.Categoria?.Nombre,
+                p.Activo
+            });
+
+            return Ok(resultado);
+        }
+
+        // 3. CONSULTA POR ID (Administración): Para cargar datos al editar
+        [HttpGet("{id:int}")]
+        [Authorize(Roles = Roles.Administrador)]
+        public async Task<IActionResult> ObtenerProductoPorId(int id)
+        {
+            try
+            {
+                var producto = await _productoService.GetProductoByIdAsync(id);
+
+                if (producto == null)
+                {
+                    return NotFound(new { mensaje = $"No se encontró el producto con ID {id}." });
+                }
+
+                return Ok(new
+                {
+                    producto.Id,
+                    producto.Nombre,
+                    producto.Descripcion,
+                    producto.Precio,
+                    producto.ImagenUrl,
+                    producto.CategoriaId,
+                    CategoriaNombre = producto.Categoria?.Nombre,
+                    producto.Activo
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        // 4. CREAR PRODUCTO (Existente)
         [HttpPost]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> CrearProducto([FromBody] ProductoDto productoDto)
@@ -41,10 +119,71 @@ namespace CatalogoCafeteria.Api.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        // 5. ACTUALIZAR PRODUCTO: Modifica nombre, descripción, precio, categoría, imagen y estado
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = Roles.Administrador)]
+        public async Task<IActionResult> ActualizarProducto(int id, [FromBody] ProductoDto productoDto)
+        {
+            try
+            {
+                var producto = await _productoService.UpdateProductoAsync(id, productoDto);
+
+                return Ok(new
                 {
-                    mensaje = ex.Message
+                    mensaje = "Producto actualizado correctamente.",
+                    producto = new
+                    {
+                        producto.Id,
+                        producto.Nombre,
+                        producto.Descripcion,
+                        producto.Precio,
+                        producto.ImagenUrl,
+                        producto.CategoriaId,
+                        producto.Activo
+                    }
                 });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mensaje = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        // 6. BAJA LÓGICA: Desactiva el producto mediante Activo = false sin borrarlo de la BD
+        [HttpPatch("{id:int}/desactivar")]
+        [Authorize(Roles = Roles.Administrador)]
+        public async Task<IActionResult> DesactivarProducto(int id)
+        {
+            try
+            {
+                var producto = await _productoService.DesactivarProductoAsync(id);
+
+                return Ok(new
+                {
+                    mensaje = "Producto desactivado correctamente (baja lógica aplicada).",
+                    producto = new
+                    {
+                        producto.Id,
+                        producto.Nombre,
+                        producto.Activo
+                    }
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mensaje = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
             }
         }
     }

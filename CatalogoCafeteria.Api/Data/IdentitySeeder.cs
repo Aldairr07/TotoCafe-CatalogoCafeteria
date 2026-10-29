@@ -1,5 +1,6 @@
-﻿using CatalogoCafeteria.Api.Models;
+using CatalogoCafeteria.Api.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace CatalogoCafeteria.Api.Data;
 
@@ -10,6 +11,37 @@ public static class IdentitySeeder
         IConfiguration configuration)
     {
         using var scope = services.CreateScope();
+
+        var dbContext =
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        if (!await dbContext.Categorias.AnyAsync())
+        {
+            dbContext.Categorias.AddRange(
+                new Categoria
+                {
+                    Nombre = "Bebidas Calientes",
+                    Descripcion = "Café, té y chocolate caliente",
+                    Activo = true,
+                    Orden = 1
+                },
+                new Categoria
+                {
+                    Nombre = "Panadería y Postres",
+                    Descripcion = "Panes recién horneados y pastelería",
+                    Activo = true,
+                    Orden = 2
+                },
+                new Categoria
+                {
+                    Nombre = "Temporada (Inactiva)",
+                    Descripcion = "Categoría inactiva para pruebas de validación",
+                    Activo = false,
+                    Orden = 3
+                });
+
+            await dbContext.SaveChangesAsync();
+        }
 
         var roleManager =
             scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();

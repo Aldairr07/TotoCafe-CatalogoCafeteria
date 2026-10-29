@@ -1,6 +1,222 @@
-@CatalogoCafeteria.Api_HostAddress = http://localhost:5033
+@HostAddress = http://localhost:5033
+@AdminToken = REEMPLAZAR_CON_TOKEN_ADMIN
+@ClienteToken = REEMPLAZAR_CON_TOKEN_CLIENTE
 
-GET {{CatalogoCafeteria.Api_HostAddress}}/weatherforecast/
+### =========================================================================
+### 0. AUTENTICACIÓN (Obtener tokens para pruebas)
+### =========================================================================
+
+# 0.1 Iniciar sesión como Administrador
+POST {{HostAddress}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@cafeteria.com",
+  "password": "Admin1234"
+}
+
+###
+
+# 0.2 Registrar un usuario con rol Cliente (para probar acceso denegado 403)
+POST {{HostAddress}}/api/Auth/registro
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Cliente Prueba",
+  "email": "cliente@cafeteria.com",
+  "password": "Cliente1234",
+  "confirmPassword": "Cliente1234"
+}
+
+###
+
+# 0.3 Iniciar sesión como Cliente
+POST {{HostAddress}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "cliente@cafeteria.com",
+  "password": "Cliente1234"
+}
+
+### =========================================================================
+### 1. CASOS VÁLIDOS (Con rol Administrador)
+### =========================================================================
+
+# 1.1 Crear un producto inicial para pruebas
+POST {{HostAddress}}/api/Productos
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 1,
+  "nombre": "Café Americano",
+  "descripcion": "Café espresso diluido en agua caliente",
+  "precio": 45.00,
+  "imagenUrl": "https://ejemplo.com/americano.jpg",
+  "activo": true
+}
+
+###
+
+# 1.2 Consultar producto por ID (Administración)
+GET {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{AdminToken}}
 Accept: application/json
 
 ###
+
+# 1.3 Actualizar producto (modificar nombre, descripción, precio, categoría, imagen y estado)
+PUT {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 2,
+  "nombre": "Café Americano Grande",
+  "descripcion": "Café de grano selecto 16 oz recién preparado",
+  "precio": 55.50,
+  "imagenUrl": "https://ejemplo.com/americano-grande.jpg",
+  "activo": true
+}
+
+###
+
+# 1.4 Aplicar baja lógica (Activo = false sin eliminar registro de la BD)
+PATCH {{HostAddress}}/api/Productos/1/desactivar
+Authorization: Bearer {{AdminToken}}
+Accept: application/json
+
+###
+
+# 1.5 Consulta administrativa (incluye productos activos e inactivos)
+GET {{HostAddress}}/api/Productos/admin
+Authorization: Bearer {{AdminToken}}
+Accept: application/json
+
+###
+
+# 1.6 Catálogo público (verificar que el producto inactivo NO aparece)
+GET {{HostAddress}}/api/Productos
+Accept: application/json
+
+### =========================================================================
+### 2. CASOS INVÁLIDOS (Validaciones - 400 Bad Request / 404 Not Found)
+### =========================================================================
+
+# 2.1 Actualizar con nombre vacío y precio inválido (<= 0) -> 400 Bad Request
+PUT {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 1,
+  "nombre": "",
+  "descripcion": "Producto inválido",
+  "precio": 0,
+  "imagenUrl": "https://ejemplo.com/img.jpg",
+  "activo": true
+}
+
+###
+
+# 2.2 Actualizar con categoría inexistente -> 400 Bad Request
+PUT {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 999,
+  "nombre": "Capuchino",
+  "descripcion": "Con espuma de leche",
+  "precio": 60.00,
+  "imagenUrl": "https://ejemplo.com/capuchino.jpg",
+  "activo": true
+}
+
+###
+
+# 2.3 Actualizar con categoría inactiva (Id = 3) -> 400 Bad Request
+PUT {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 3,
+  "nombre": "Capuchino",
+  "descripcion": "Con espuma de leche",
+  "precio": 60.00,
+  "imagenUrl": "https://ejemplo.com/capuchino.jpg",
+  "activo": true
+}
+
+###
+
+# 2.4 Actualizar un producto que no existe -> 404 Not Found
+PUT {{HostAddress}}/api/Productos/9999
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 1,
+  "nombre": "Capuchino",
+  "descripcion": "Con espuma de leche",
+  "precio": 60.00,
+  "imagenUrl": "https://ejemplo.com/capuchino.jpg",
+  "activo": true
+}
+
+###
+
+# 2.5 Desactivar un producto que no existe -> 404 Not Found
+PATCH {{HostAddress}}/api/Productos/9999/desactivar
+Authorization: Bearer {{AdminToken}}
+Accept: application/json
+
+### =========================================================================
+### 3. CASOS SIN AUTORIZACIÓN (401 Unauthorized y 403 Forbidden)
+### =========================================================================
+
+# 3.1 Actualizar producto SIN token -> 401 Unauthorized
+PUT {{HostAddress}}/api/Productos/1
+Content-Type: application/json
+
+{
+  "idCategoria": 1,
+  "nombre": "Intento sin token",
+  "precio": 50.00,
+  "activo": true
+}
+
+###
+
+# 3.2 Desactivar producto SIN token -> 401 Unauthorized
+PATCH {{HostAddress}}/api/Productos/1/desactivar
+Accept: application/json
+
+###
+
+# 3.3 Consultar catálogo admin SIN token -> 401 Unauthorized
+GET {{HostAddress}}/api/Productos/admin
+Accept: application/json
+
+###
+
+# 3.4 Actualizar producto con token de CLIENTE (sin rol Administrador) -> 403 Forbidden
+PUT {{HostAddress}}/api/Productos/1
+Authorization: Bearer {{ClienteToken}}
+Content-Type: application/json
+
+{
+  "idCategoria": 1,
+  "nombre": "Intento con rol Cliente",
+  "precio": 50.00,
+  "activo": true
+}
+
+###
+
+# 3.5 Desactivar producto con token de CLIENTE -> 403 Forbidden
+PATCH {{HostAddress}}/api/Productos/1/desactivar
+Authorization: Bearer {{ClienteToken}}
+Accept: application/json
