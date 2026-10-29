@@ -1,0 +1,104 @@
+﻿@page "/login"
+
+@using CatalogoCafeteria.Models
+@using CatalogoCafeteria.Services
+
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<h3>Iniciar sesión</h3>
+
+<EditForm Model="@login" OnValidSubmit="IniciarSesion">
+
+    <DataAnnotationsValidator />
+
+    <ValidationSummary />
+
+    <div class="mb-3">
+
+        <label class="form-label">
+            Correo electrónico
+        </label>
+
+        <InputText class="form-control"
+                   @bind-Value="login.Email" />
+
+        <ValidationMessage For="@(() => login.Email)" />
+
+    </div>
+
+    <div class="mb-3">
+
+        <label class="form-label">
+            Contraseña
+        </label>
+
+        <InputText class="form-control"
+                   type="password"
+                   @bind-Value="login.Password" />
+
+        <ValidationMessage For="@(() => login.Password)" />
+
+    </div>
+
+    <button class="btn btn-primary"
+            type="submit"
+            disabled="@procesando">
+
+        @if (procesando)
+        {
+            <span>Iniciando sesión...</span>
+        }
+        else
+        {
+            <span>Iniciar sesión</span>
+        }
+
+    </button>
+
+</EditForm>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-danger mt-3">
+        @mensaje
+    </div>
+}
+
+@code
+{
+    private LoginDto login = new();
+
+    private string mensaje = string.Empty;
+
+    private bool procesando;
+
+    private async Task IniciarSesion()
+    {
+        procesando = true;
+        mensaje = string.Empty;
+
+        try
+        {
+            var resultado =
+                await AuthService.LoginAsync(login);
+
+            if (!resultado.Exito)
+            {
+                mensaje = resultado.Mensaje;
+                return;
+            }
+
+            Navigation.NavigateTo("/");
+        }
+        catch
+        {
+            mensaje =
+                "No fue posible comunicarse con el servidor.";
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+}
