@@ -65,6 +65,16 @@ namespace CatalogoCafeteria.Api.Services
             return await _productoRepository.GetProductoByIdAsync(id);
         }
 
+        public async Task<Producto?> GetProductoPublicoByIdAsync(int id)
+        {
+            if (id <= 0)
+            {
+                throw new ArgumentException("El ID del producto no es válido.");
+            }
+
+            return await _productoRepository.GetProductoPublicoByIdAsync(id);
+        }
+
         public async Task<Producto> UpdateProductoAsync(int id, ProductoDto productoDto)
         {
             if (id <= 0)

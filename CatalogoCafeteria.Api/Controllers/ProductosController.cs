@@ -93,7 +93,39 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 4. CREAR PRODUCTO (Existente)
+        // 4. DETALLE PÚBLICO: Solo productos activos con categoría activa
+        [HttpGet("publico/{id:int}")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ObtenerProductoPublicoPorId(int id)
+        {
+            try
+            {
+                var producto = await _productoService.GetProductoPublicoByIdAsync(id);
+
+                if (producto == null)
+                {
+                    return NotFound(new { mensaje = $"No se encontró el producto con ID {id}." });
+                }
+
+                return Ok(new
+                {
+                    producto.Id,
+                    producto.Nombre,
+                    producto.Descripcion,
+                    producto.Precio,
+                    producto.ImagenUrl,
+                    producto.CategoriaId,
+                    CategoriaNombre = producto.Categoria?.Nombre,
+                    producto.Activo
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        // 5. CREAR PRODUCTO (Existente)
         [HttpPost]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> CrearProducto([FromBody] ProductoDto productoDto)
@@ -123,7 +155,7 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 5. ACTUALIZAR PRODUCTO: Modifica nombre, descripción, precio, categoría, imagen y estado
+        // 6. ACTUALIZAR PRODUCTO: Modifica nombre, descripción, precio, categoría, imagen y estado
         [HttpPut("{id:int}")]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> ActualizarProducto(int id, [FromBody] ProductoDto productoDto)
@@ -157,7 +189,7 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 6. BAJA LÓGICA: Desactiva el producto mediante Activo = false sin borrarlo de la BD
+        // 7. BAJA LÓGICA: Desactiva el producto mediante Activo = false sin borrarlo de la BD
         [HttpPatch("{id:int}/desactivar")]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> DesactivarProducto(int id)

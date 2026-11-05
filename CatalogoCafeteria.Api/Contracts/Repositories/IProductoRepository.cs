@@ -8,6 +8,7 @@ namespace CatalogoCafeteria.Api.Contracts.Repositories
         Task<IEnumerable<Producto>> GetProductosPublicosAsync();
         Task<IEnumerable<Producto>> GetProductosAdminAsync();
         Task<Producto?> GetProductoByIdAsync(int id);
+        Task<Producto?> GetProductoPublicoByIdAsync(int id);
         Task<Producto> UpdateProductoAsync(Producto producto);
     }
 }

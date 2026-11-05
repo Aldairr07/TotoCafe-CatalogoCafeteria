@@ -48,6 +48,14 @@ namespace CatalogoCafeteria.Api.Repositories
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 
+        public async Task<Producto?> GetProductoPublicoByIdAsync(int id)
+        {
+            // Solo devuelve el producto si está activo y su categoría también
+            return await _db.Productos
+                .Include(p => p.Categoria)
+                .FirstOrDefaultAsync(p => p.Id == id && p.Activo && p.Categoria.Activo);
+        }
+
         public async Task<Producto> UpdateProductoAsync(Producto producto)
         {
             _db.Productos.Update(producto);

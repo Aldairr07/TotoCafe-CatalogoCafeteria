@@ -220,3 +220,25 @@ Content-Type: application/json
 PATCH {{HostAddress}}/api/Productos/1/desactivar
 Authorization: Bearer {{ClienteToken}}
 Accept: application/json
+
+### =========================================================================
+### 4. CONSULTA PÚBLICA DE PRODUCTOS (SIN TOKEN)
+### =========================================================================
+
+# 4.1 Detalle público de un producto ACTIVO -> 200 OK
+# Nota: si ya ejecutaste 1.4 (baja lógica), usa otro ID activo o reactívalo con 1.3.
+GET {{HostAddress}}/api/Productos/publico/1
+Accept: application/json
+
+###
+
+# 4.2 Detalle público de un producto inexistente -> 404 Not Found
+GET {{HostAddress}}/api/Productos/publico/9999
+Accept: application/json
+
+###
+
+# 4.3 Detalle público de un producto INACTIVO -> 404 Not Found
+# Ejecutar después de 1.4 (baja lógica del producto 1).
+GET {{HostAddress}}/api/Productos/publico/1
+Accept: application/json
