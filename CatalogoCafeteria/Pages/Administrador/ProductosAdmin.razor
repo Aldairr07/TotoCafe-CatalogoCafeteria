@@ -1,0 +1,262 @@
+@page "/admin/productos"
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Gestión de Productos - Administración</PageTitle>
+
+<div class="container-fluid py-3">
+    <!-- Encabezado responsivo -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Gestión Administrativa de Productos</h2>
+            <p class="text-muted mb-0">
+                Consulta, registra, edita y aplica baja lógica a los productos del catálogo.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    disabled="@Cargando"
+                    @onclick="CargarProductosAsync">
+                @(Cargando ? "Actualizando..." : "Actualizar listado")
+            </button>
+
+            <button type="button"
+                    class="btn btn-success"
+                    @onclick="AbrirFormularioNuevo">
+                + Registrar producto
+            </button>
+        </div>
+    </div>
+
+    <!-- Mensajes de éxito y error -->
+    @if (!string.IsNullOrWhiteSpace(MensajeAlerta))
+    {
+        <div class="alert @(OperacionExitosa ? "alert-success" : "alert-danger") alert-dismissible fade show shadow-sm mb-4"
+             role="alert">
+            <strong>@(OperacionExitosa ? "¡Éxito!" : "Atención:")</strong> @MensajeAlerta
+            <button type="button"
+                    class="btn-close"
+                    aria-label="Cerrar"
+                    @onclick="LimpiarAlerta"></button>
+        </div>
+    }
+
+    <!-- Formulario reutilizado de CrearProducto (para Registrar o Editar) -->
+    @if (MostrarFormulario)
+    {
+        <div class="mb-4">
+            <CrearProducto ModoIntegrado="true"
+                           IdProducto="@IdProductoEnEdicion"
+                           ProductoInicial="@ProductoEnEdicion"
+                           OnGuardadoExitoso="AlGuardarProductoAsync"
+                           OnCancelar="CerrarFormulario" />
+        </div>
+    }
+
+    <!-- Resumen y filtros responsivos -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-5">
+                    <label class="form-label small text-muted mb-1">Buscar por nombre o descripción</label>
+                    <input type="text"
+                           class="form-control"
+                           placeholder="Escribe para filtrar productos..."
+                           @bind="TextoBusqueda"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4">
+                    <label class="form-label small text-muted mb-1">Estado del producto</label>
+                    <select class="form-select" @bind="FiltroEstado">
+                        <option value="todos">Todos (@Productos.Count)</option>
+                        <option value="activos">Solo Activos (@Productos.Count(p => p.Activo))</option>
+                        <option value="inactivos">Solo Inactivos (@Productos.Count(p => !p.Activo))</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex justify-content-md-end align-items-end">
+                    <div class="d-flex gap-2 flex-wrap mt-2 mt-sm-4">
+                        <span class="badge bg-primary fs-6">Total: @Productos.Count</span>
+                        <span class="badge bg-success fs-6">Activos: @Productos.Count(p => p.Activo)</span>
+                        <span class="badge bg-secondary fs-6">Inactivos: @Productos.Count(p => !p.Activo)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Listado de productos -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            @if (Cargando)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando productos...</span>
+                    </div>
+                    <p class="mt-2 mb-0 text-muted">Cargando catálogo administrativo...</p>
+                </div>
+            }
+            else if (!ProductosFiltrados.Any())
+            {
+                <div class="text-center py-5 px-3">
+                    <h5 class="text-muted">No se encontraron productos</h5>
+                    <p class="text-muted mb-3">
+                        No hay productos que coincidan con el criterio actual o aún no se han registrado productos.
+                    </p>
+                    <button type="button"
+                            class="btn btn-primary"
+                            @onclick="AbrirFormularioNuevo">
+                        Registrar primer producto
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">ID</th>
+                                <th>Imagen</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-end pe-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var prod in ProductosFiltrados)
+                            {
+                                <tr class="@(!prod.Activo ? "table-secondary text-muted" : "")">
+                                    <td class="ps-3 fw-semibold">#@prod.IdProducto</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(prod.ImagenUrl))
+                                        {
+                                            <img src="@prod.ImagenUrl"
+                                                 alt="@prod.Nombre"
+                                                 class="rounded border"
+                                                 style="width: 48px; height: 48px; object-fit: cover;"
+                                                 onerror="this.style.display='none'" />
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-secondary border">Sin imagen</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@prod.Nombre</div>
+                                        @if (!string.IsNullOrWhiteSpace(prod.Descripcion))
+                                        {
+                                            <div class="small text-muted text-truncate" style="max-width: 280px;">
+                                                @prod.Descripcion
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info text-dark">
+                                            @(prod.Categoria?.Nombre ?? $"Categoría #{prod.IdCategoria}")
+                                        </span>
+                                        <div class="small text-muted">ID Cat: @prod.IdCategoria</div>
+                                    </td>
+                                    <td class="text-end fw-bold">
+                                        $@prod.Precio.ToString("N2")
+                                    </td>
+                                    <td class="text-center">
+                                        @if (prod.Activo)
+                                        {
+                                            <span class="badge bg-success">Activo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactivo</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary"
+                                                    title="Editar producto"
+                                                    @onclick="() => SeleccionarParaEditar(prod)">
+                                                Editar
+                                            </button>
+
+                                            @if (prod.Activo)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Desactivar producto (Baja lógica)"
+                                                        @onclick="() => SolicitarConfirmacionDesactivar(prod)">
+                                                    Desactivar
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary"
+                                                        disabled
+                                                        title="Este producto ya está inactivo. Puedes reactivarlo desde Editar.">
+                                                    Inactivo
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmación para desactivar producto -->
+@if (ProductoPorDesactivar != null)
+{
+    <div class="modal fade show d-block"
+         tabindex="-1"
+         role="dialog"
+         style="background-color: rgba(0, 0, 0, 0.5);">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content shadow">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar desactivación de producto</h5>
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            disabled="@Desactivando"
+                            aria-label="Cerrar"
+                            @onclick="CancelarDesactivacion"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">
+                        ¿Estás seguro de que deseas desactivar el producto
+                        <strong>@ProductoPorDesactivar.Nombre</strong> (ID #@ProductoPorDesactivar.IdProducto)?
+                    </p>
+                    <p class="small text-muted mb-0">
+                        Se aplicará una <strong>baja lógica</strong> (<code>Activo = false</code>).
+                        El registro se conservará en la base de datos, pero dejará de mostrarse en el catálogo público.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            disabled="@Desactivando"
+                            @onclick="CancelarDesactivacion">
+                        Cancelar
+                    </button>
+                    <button type="button"
+                            class="btn btn-danger"
+                            disabled="@Desactivando"
+                            @onclick="ConfirmarDesactivacionAsync">
+                        @(Desactivando ? "Desactivando..." : "Sí, desactivar")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+

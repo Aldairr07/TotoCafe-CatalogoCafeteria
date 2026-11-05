@@ -1,6 +1,6 @@
 [
   {
-    "Name": "New Profile",
+    "Name": "CatalogoCafeteriaTodo",
     "Projects": [
       {
         "Path": "CatalogoCafeteria.Api\\CatalogoCafeteria.Api.csproj",

@@ -1,4 +1,4 @@
-﻿<CascadingAuthenticationState>
+<CascadingAuthenticationState>
 
     <Router AppAssembly="@typeof(App).Assembly">
 
@@ -9,28 +9,20 @@
 
                 <NotAuthorized>
 
-                    <LayoutView Layout="@typeof(CatalogoCafeteria.Layout.MainLayout)">
+                    <h3>Acceso no autorizado</h3>
 
-                        <h3>Acceso no autorizado</h3>
+                    <p>
+                        Debes iniciar sesión o no tienes permisos
+                        para acceder a esta página.
+                    </p>
 
-                        <p>
-                            Debes iniciar sesión o no tienes permisos
-                            para acceder a esta página.
-                        </p>
-
-                        <a href="/login">Iniciar sesión</a>
-
-                    </LayoutView>
+                    <a href="/login">Iniciar sesión</a>
 
                 </NotAuthorized>
 
                 <Authorizing>
 
-                    <LayoutView Layout="@typeof(CatalogoCafeteria.Layout.MainLayout)">
-
-                        <p>Verificando sesión...</p>
-
-                    </LayoutView>
+                    <p>Verificando sesión...</p>
 
                 </Authorizing>
 

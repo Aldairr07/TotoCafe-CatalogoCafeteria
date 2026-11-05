@@ -1,70 +1,141 @@
-﻿@page "/admin/productos/crear"
+@page "/admin/productos/crear"
+@page "/admin/productos/editar/{IdProducto:int}"
 @attribute [Authorize(Roles = "Administrador")]
 
-<PageTitle>Registrar producto</PageTitle>
-
-<h3>Registrar producto</h3>
-
-<EditForm Model="@Producto" OnValidSubmit="RegistrarProducto">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
-
-    <div class="mb-3">
-        <label class="form-label">Nombre del producto</label>
-        <InputText class="form-control"
-                   @bind-Value="Producto.Nombre" />
-        <ValidationMessage For="@(() => Producto.Nombre)" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Descripción</label>
-        <InputTextArea class="form-control"
-                       @bind-Value="Producto.Descripcion" />
-        <ValidationMessage For="@(() => Producto.Descripcion)" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Precio</label>
-        <InputNumber class="form-control"
-                     @bind-Value="Producto.Precio" />
-        <ValidationMessage For="@(() => Producto.Precio)" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">ID de categoría</label>
-        <InputNumber class="form-control"
-                     @bind-Value="Producto.IdCategoria" />
-        <ValidationMessage For="@(() => Producto.IdCategoria)" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">URL de imagen</label>
-        <InputText class="form-control"
-                   @bind-Value="Producto.ImagenUrl" />
-        <ValidationMessage For="@(() => Producto.ImagenUrl)" />
-    </div>
-
-    <div class="form-check mb-3">
-        <InputCheckbox class="form-check-input"
-                       @bind-Value="Producto.Activo" />
-        <label class="form-check-label">
-            Producto activo
-        </label>
-    </div>
-
-
-    <button type="submit"
-            class="btn btn-primary"
-            disabled="@Guardando">
-        @(Guardando ? "Registrando..." : "Registrar producto")
-    </button>
-</EditForm>
-
-
-@if (!string.IsNullOrEmpty(Mensaje))
+@if (!ModoIntegrado)
 {
-    <div class="alert @(RegistroExitoso ? "alert-success" : "alert-danger") mt-3"
-         role="alert">
-        @Mensaje
-    </div>
+    <PageTitle>@(EsModoEdicion ? "Editar producto" : "Registrar producto")</PageTitle>
 }
+
+<div class="@(ModoIntegrado ? "" : "container py-3")">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="mb-0">
+                @(EsModoEdicion ? $"Editar producto #{IdProducto}" : "Registrar producto")
+            </h4>
+            @if (!ModoIntegrado)
+            {
+                <a href="/admin/productos" class="btn btn-sm btn-light">
+                    Volver al listado
+                </a>
+            }
+        </div>
+
+        <div class="card-body">
+            @if (CargandoProducto)
+            {
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2 mb-0 text-muted">Cargando datos del producto...</p>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="@Producto" OnValidSubmit="GuardarProducto">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger mb-3" />
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Nombre del producto</label>
+                            <InputText class="form-control"
+                                       placeholder="Ej. Café Latte Grande"
+                                       @bind-Value="Producto.Nombre" />
+                            <ValidationMessage For="@(() => Producto.Nombre)" />
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label fw-semibold">Precio ($)</label>
+                            <InputNumber class="form-control"
+                                         step="0.01"
+                                         @bind-Value="Producto.Precio" />
+                            <ValidationMessage For="@(() => Producto.Precio)" />
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label fw-semibold">ID de categoría</label>
+                            <InputNumber class="form-control"
+                                         @bind-Value="Producto.IdCategoria" />
+                            <ValidationMessage For="@(() => Producto.IdCategoria)" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Descripción</label>
+                            <InputTextArea class="form-control"
+                                           rows="3"
+                                           placeholder="Descripción breve del producto..."
+                                           @bind-Value="Producto.Descripcion" />
+                            <ValidationMessage For="@(() => Producto.Descripcion)" />
+                        </div>
+
+                        <div class="col-12 col-md-8">
+                            <label class="form-label fw-semibold">URL de imagen</label>
+                            <InputText class="form-control"
+                                       placeholder="https://ejemplo.com/imagen.jpg"
+                                       @bind-Value="Producto.ImagenUrl"
+                                       @bind-Value:after="NormalizarImagenUrl" />
+                            <ValidationMessage For="@(() => Producto.ImagenUrl)" />
+                        </div>
+
+                        <div class="col-12 col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <InputCheckbox class="form-check-input"
+                                               id="chkProductoActivo"
+                                               @bind-Value="Producto.Activo" />
+                                <label class="form-check-label fw-semibold" for="chkProductoActivo">
+                                    Producto activo (@(Producto.Activo ? "Visible en catálogo" : "Inactivo"))
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@Guardando">
+                            @if (Guardando)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                @(EsModoEdicion ? "Guardando cambios..." : "Registrando...")
+                            }
+                            else
+                            {
+                                @(EsModoEdicion ? "Guardar cambios" : "Registrar producto")
+                            }
+                        </button>
+
+                        @if (ModoIntegrado || OnCancelar.HasDelegate)
+                        {
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    disabled="@Guardando"
+                                    @onclick="CancelarAsync">
+                                Cancelar
+                            </button>
+                        }
+                        else
+                        {
+                            <a href="/admin/productos" class="btn btn-outline-secondary">
+                                Cancelar
+                            </a>
+                        }
+                    </div>
+                </EditForm>
+            }
+
+            @if (!string.IsNullOrEmpty(Mensaje))
+            {
+                <div class="alert @(RegistroExitoso ? "alert-success" : "alert-danger") alert-dismissible fade show mt-3 mb-0"
+                     role="alert">
+                    @Mensaje
+                    <button type="button"
+                            class="btn-close"
+                            aria-label="Cerrar"
+                            @onclick="() => Mensaje = null"></button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

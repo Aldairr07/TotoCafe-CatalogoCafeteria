@@ -1,26 +1,53 @@
-﻿@page "/admin"
+@page "/admin"
 @attribute [Authorize(Roles = "Administrador")]
 
 <PageTitle>Administración</PageTitle>
 
-<h1>Panel de Administración</h1>
+<div class="container py-3">
+    <h1 class="mb-2">Panel de Administración</h1>
 
-<p>
-    Bienvenido al área administrativa de CatalogoCafeteria.
-</p>
+    <p class="text-muted">
+        Bienvenido al área administrativa de CatalogoCafeteria.
+    </p>
 
-<div class="alert alert-info">
-    Esta página solamente puede ser utilizada por usuarios
-    con el rol Administrador.
+    <div class="alert alert-info">
+        Esta página solamente puede ser utilizada por usuarios
+        con el rol Administrador.
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-12 col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body d-flex flex-column">
+                    <h4 class="card-title">Catálogo Administrativo de Productos</h4>
+                    <p class="card-text text-muted flex-grow-1">
+                        Consulta todos los productos (activos e inactivos), edita su información
+                        o aplica baja lógica con confirmación.
+                    </p>
+                    <div class="mt-2">
+                        <a href="/admin/productos" class="btn btn-primary">
+                            Gestionar productos
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body d-flex flex-column">
+                    <h4 class="card-title">Registro de Productos</h4>
+                    <p class="card-text text-muted flex-grow-1">
+                        Agrega nuevos productos al menú asignando su categoría, precio,
+                        descripción e imagen.
+                    </p>
+                    <div class="mt-2">
+                        <a href="/admin/productos/crear" class="btn btn-outline-primary">
+                            Registrar producto
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-
-<h4>Gestión de productos</h4>
-
-<p>
-    Desde esta sección puedes administrar los productos
-    de la cafetería.
-</p>
-
-<a href="/admin/productos/crear" class="btn btn-primary">
-    Registrar producto
-</a>

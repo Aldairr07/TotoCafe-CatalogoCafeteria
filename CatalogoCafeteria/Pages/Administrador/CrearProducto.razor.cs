@@ -1,4 +1,4 @@
-﻿using CatalogoCafeteria.Services;
+using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
 
@@ -8,6 +8,23 @@ namespace CatalogoCafeteria.Pages.Administrador
     {
         [Inject]
         protected ProductoApiService ProductoService { get; set; } = default!;
+
+        [Parameter]
+        public int? IdProducto { get; set; }
+
+        [Parameter]
+        public ProductoDto? ProductoInicial { get; set; }
+
+        [Parameter]
+        public bool ModoIntegrado { get; set; }
+
+        [Parameter]
+        public EventCallback<string> OnGuardadoExitoso { get; set; }
+
+        [Parameter]
+        public EventCallback OnCancelar { get; set; }
+
+        protected bool EsModoEdicion => IdProducto.HasValue && IdProducto.Value > 0;
 
         protected ProductoDto Producto { get; set; } = new()
         {
@@ -20,7 +37,73 @@ namespace CatalogoCafeteria.Pages.Administrador
 
         protected bool Guardando { get; set; }
 
-        protected async Task RegistrarProducto()
+        protected bool CargandoProducto { get; set; }
+
+        private int? _ultimoIdCargado;
+
+        protected override async Task OnParametersSetAsync()
+        {
+            if (EsModoEdicion)
+            {
+                if (_ultimoIdCargado != IdProducto)
+                {
+                    _ultimoIdCargado = IdProducto;
+                    Mensaje = null;
+
+                    if (ProductoInicial != null && ProductoInicial.IdProducto == IdProducto!.Value)
+                    {
+                        Producto = ClonarProducto(ProductoInicial);
+                    }
+                    else
+                    {
+                        await CargarProductoPorIdAsync(IdProducto!.Value);
+                    }
+                }
+            }
+            else if (_ultimoIdCargado != null)
+            {
+                _ultimoIdCargado = null;
+                Mensaje = null;
+                Producto = new ProductoDto
+                {
+                    Activo = true
+                };
+            }
+        }
+
+        private async Task CargarProductoPorIdAsync(int id)
+        {
+            CargandoProducto = true;
+            Mensaje = null;
+
+            try
+            {
+                var resultado = await ProductoService.ObtenerProductoPorIdAsync(id);
+                if (resultado.Exito && resultado.Producto != null)
+                {
+                    Producto = ClonarProducto(resultado.Producto);
+                }
+                else
+                {
+                    RegistroExitoso = false;
+                    Mensaje = resultado.Mensaje;
+                }
+            }
+            finally
+            {
+                CargandoProducto = false;
+            }
+        }
+
+        protected void NormalizarImagenUrl()
+        {
+            if (string.IsNullOrWhiteSpace(Producto.ImagenUrl))
+            {
+                Producto.ImagenUrl = null;
+            }
+        }
+
+        protected async Task GuardarProducto()
         {
             if (Guardando)
                 return;
@@ -31,23 +114,72 @@ namespace CatalogoCafeteria.Pages.Administrador
 
             try
             {
-                var resultado = await ProductoService.CrearProductoAsync(Producto);
+                NormalizarImagenUrl();
 
-                RegistroExitoso = resultado.Exito;
-                Mensaje = resultado.Mensaje;
-
-                if (resultado.Exito)
+                if (EsModoEdicion)
                 {
-                    Producto = new ProductoDto
+                    var resultado = await ProductoService.ActualizarProductoAsync(
+                        IdProducto!.Value,
+                        Producto);
+
+                    RegistroExitoso = resultado.Exito;
+                    Mensaje = resultado.Mensaje;
+
+                    if (resultado.Exito && OnGuardadoExitoso.HasDelegate)
                     {
-                        Activo = true
-                    };
+                        await OnGuardadoExitoso.InvokeAsync(resultado.Mensaje);
+                    }
+                }
+                else
+                {
+                    var resultado = await ProductoService.CrearProductoAsync(Producto);
+
+                    RegistroExitoso = resultado.Exito;
+                    Mensaje = resultado.Mensaje;
+
+                    if (resultado.Exito)
+                    {
+                        Producto = new ProductoDto
+                        {
+                            Activo = true
+                        };
+
+                        if (OnGuardadoExitoso.HasDelegate)
+                        {
+                            await OnGuardadoExitoso.InvokeAsync(resultado.Mensaje);
+                        }
+                    }
                 }
             }
             finally
             {
                 Guardando = false;
             }
+        }
+
+        protected Task RegistrarProducto() => GuardarProducto();
+
+        protected async Task CancelarAsync()
+        {
+            if (OnCancelar.HasDelegate)
+            {
+                await OnCancelar.InvokeAsync();
+            }
+        }
+
+        private static ProductoDto ClonarProducto(ProductoDto origen)
+        {
+            return new ProductoDto
+            {
+                IdProducto = origen.IdProducto,
+                IdCategoria = origen.IdCategoria,
+                Nombre = origen.Nombre,
+                Descripcion = origen.Descripcion,
+                Precio = origen.Precio,
+                ImagenUrl = string.IsNullOrWhiteSpace(origen.ImagenUrl) ? null : origen.ImagenUrl,
+                Activo = origen.Activo,
+                Categoria = origen.Categoria
+            };
         }
     }
 }
