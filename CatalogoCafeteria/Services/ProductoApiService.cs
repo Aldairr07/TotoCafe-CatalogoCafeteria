@@ -1,3 +1,4 @@
+using CatalogoCafeteria.Models;
 using CatalogoCafeteria.Shared.DTOs;
 using System.Net;
 using System.Net.Http.Json;
@@ -12,6 +13,78 @@ namespace CatalogoCafeteria.Services
         public ProductoApiService(HttpClient httpClient)
         {
             _httpClient = httpClient;
+        }
+
+        public async Task<(bool Exito, string Mensaje, List<ProductoCatalogo> Productos)> ObtenerProductosAsync()
+        {
+            try
+            {
+                var productos = await _httpClient.GetFromJsonAsync<List<ProductoCatalogo>>(
+                    "api/Productos");
+
+                return (true, "Catálogo cargado correctamente.",
+                    productos ?? new List<ProductoCatalogo>());
+            }
+            catch (HttpRequestException)
+            {
+                return (false,
+                    "No se pudo establecer comunicación con la API.",
+                    new List<ProductoCatalogo>());
+            }
+            catch (TaskCanceledException)
+            {
+                return (false,
+                    "La solicitud tardó demasiado tiempo.",
+                    new List<ProductoCatalogo>());
+            }
+            catch (JsonException)
+            {
+                return (false,
+                    "La respuesta de la API no es válida.",
+                    new List<ProductoCatalogo>());
+            }
+        }
+
+        public async Task<(bool Exito, string Mensaje, ProductoCatalogo? Producto)> ObtenerProductoPublicoPorIdAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync(
+                    $"api/Productos/publico/{id}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var producto = await response.Content
+                        .ReadFromJsonAsync<ProductoCatalogo>();
+
+                    return (true, "Producto cargado correctamente.", producto);
+                }
+
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return (false,
+                        $"No se encontró el producto con ID {id}.", null);
+                }
+
+                return (false,
+                    $"No se pudo obtener el producto. Código HTTP: {(int)response.StatusCode}.",
+                    null);
+            }
+            catch (HttpRequestException)
+            {
+                return (false,
+                    "No se pudo establecer comunicación con la API.", null);
+            }
+            catch (TaskCanceledException)
+            {
+                return (false,
+                    "La solicitud tardó demasiado tiempo.", null);
+            }
+            catch (JsonException)
+            {
+                return (false,
+                    "La respuesta de la API no es válida.", null);
+            }
         }
 
         public async Task<(bool Exito, string Mensaje, List<ProductoDto> Productos)> ObtenerProductosAdminAsync()

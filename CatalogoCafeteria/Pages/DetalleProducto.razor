@@ -1,0 +1,63 @@
+@page "/producto/{Id:int}"
+
+<PageTitle>@(Producto?.Nombre ?? "Detalle del producto")</PageTitle>
+
+<div class="mb-3">
+    <a href="/catalogo" class="btn btn-sm btn-outline-secondary">
+        &larr; Volver al catálogo
+    </a>
+</div>
+
+@if (Cargando)
+{
+    <div class="d-flex align-items-center gap-2 text-muted" role="status">
+        <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
+        <span>Cargando producto...</span>
+    </div>
+}
+else if (!string.IsNullOrWhiteSpace(MensajeError))
+{
+    <div class="alert alert-warning" role="alert">
+        @MensajeError
+    </div>
+}
+else if (Producto is not null)
+{
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-lg-5">
+            @if (!string.IsNullOrWhiteSpace(Producto.ImagenUrl))
+            {
+                <img src="@Producto.ImagenUrl"
+                     class="img-fluid rounded shadow-sm w-100 detalle-imagen"
+                     alt="@Producto.Nombre" />
+            }
+            else
+            {
+                <div class="detalle-imagen-placeholder d-flex align-items-center justify-content-center rounded">
+                    <span class="text-muted">Sin imagen</span>
+                </div>
+            }
+        </div>
+
+        <div class="col-12 col-lg-7">
+            @if (!string.IsNullOrWhiteSpace(Producto.CategoriaNombre))
+            {
+                <span class="badge text-bg-secondary mb-2">
+                    @Producto.CategoriaNombre
+                </span>
+            }
+
+            <h1 class="h3">@Producto.Nombre</h1>
+
+            <p class="fs-4 fw-semibold text-primary">
+                @FormatearPrecio(Producto.Precio)
+            </p>
+
+            <p class="text-muted">
+                @(string.IsNullOrWhiteSpace(Producto.Descripcion)
+                    ? "Sin descripción."
+                    : Producto.Descripcion)
+            </p>
+        </div>
+    </div>
+}

@@ -1,0 +1,9 @@
+.detalle-imagen {
+    max-height: 420px;
+    object-fit: cover;
+}
+
+.detalle-imagen-placeholder {
+    height: 320px;
+    background-color: #f1f3f5;
+}
