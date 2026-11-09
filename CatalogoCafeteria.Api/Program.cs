@@ -162,5 +162,8 @@ app.MapControllers();
 await IdentitySeeder.SeedAsync(
     app.Services,
     app.Configuration);
+await CatalogoSeeder.SeedAsync(app.Services);
+
+app.Run();
 
 app.Run();
