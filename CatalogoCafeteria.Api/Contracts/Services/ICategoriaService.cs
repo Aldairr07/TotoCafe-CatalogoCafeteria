@@ -6,6 +6,6 @@ namespace CatalogoCafeteria.Api.Contracts.Services
     {
         Task<Categoria?> GetCategoriaByIdAsync(int categoriaId);
 
-
+        Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync();
     }
 }

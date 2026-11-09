@@ -11,11 +11,23 @@ namespace CatalogoCafeteria.Api.Repositories
 
         public CategoriaRepository(ApplicationDbContext db)
         {
-           _db = db;
+            _db = db;
         }
+
         public async Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
         {
-            return await _db.Categorias.FirstOrDefaultAsync(c => c.Id == categoriaId);
+            return await _db.Categorias
+                .FirstOrDefaultAsync(c => c.Id == categoriaId);
+        }
+
+        public async Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync()
+        {
+            return await _db.Categorias
+                .AsNoTracking()
+                .Where(c => c.Activo)
+                .OrderBy(c => c.Orden)
+                .ThenBy(c => c.Nombre)
+                .ToListAsync();
         }
     }
 }

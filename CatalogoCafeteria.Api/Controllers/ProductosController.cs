@@ -22,18 +22,30 @@ namespace CatalogoCafeteria.Api.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> ObtenerCatalogoPublico()
         {
-            var productos = await _productoService.GetProductosPublicosAsync();
+            var productos =
+                await _productoService.GetProductosPublicosAsync();
 
-            var resultado = productos.Select(p => new
+            var resultado = productos.Select(p => new ProductoDto
             {
-                p.Id,
-                p.Nombre,
-                p.Descripcion,
-                p.Precio,
-                p.ImagenUrl,
-                p.CategoriaId,
-                CategoriaNombre = p.Categoria?.Nombre,
-                p.Activo
+                IdProducto = p.Id,
+                IdCategoria = p.CategoriaId,
+                Nombre = p.Nombre,
+                Descripcion = p.Descripcion,
+                Precio = p.Precio,
+                ImagenUrl = p.ImagenUrl,
+                Activo = p.Activo,
+               
+
+                Categoria = p.Categoria == null
+                    ? null
+                    : new CategoriaDto
+                    {
+                        IdCategoria = p.Categoria.Id,
+                        Nombre = p.Categoria.Nombre,
+                        Descripcion = p.Categoria.Descripcion,
+                        Activo = p.Categoria.Activo,
+                        Orden = p.Categoria.Orden
+                    }
             });
 
             return Ok(resultado);
@@ -100,28 +112,48 @@ namespace CatalogoCafeteria.Api.Controllers
         {
             try
             {
-                var producto = await _productoService.GetProductoPublicoByIdAsync(id);
+                var producto =
+                    await _productoService.GetProductoPublicoByIdAsync(id);
 
                 if (producto == null)
                 {
-                    return NotFound(new { mensaje = $"No se encontró el producto con ID {id}." });
+                    return NotFound(new
+                    {
+                        mensaje = $"No se encontró el producto con ID {id}."
+                    });
                 }
 
-                return Ok(new
+                var resultado = new ProductoDto
                 {
-                    producto.Id,
-                    producto.Nombre,
-                    producto.Descripcion,
-                    producto.Precio,
-                    producto.ImagenUrl,
-                    producto.CategoriaId,
-                    CategoriaNombre = producto.Categoria?.Nombre,
-                    producto.Activo
-                });
+                    IdProducto = producto.Id,
+                    IdCategoria = producto.CategoriaId,
+                    Nombre = producto.Nombre,
+                    Descripcion = producto.Descripcion,
+                    Precio = producto.Precio,
+                    ImagenUrl = producto.ImagenUrl,
+                    Activo = producto.Activo,
+                  
+
+                    Categoria = producto.Categoria == null
+                        ? null
+                        : new CategoriaDto
+                        {
+                            IdCategoria = producto.Categoria.Id,
+                            Nombre = producto.Categoria.Nombre,
+                            Descripcion = producto.Categoria.Descripcion,
+                            Activo = producto.Categoria.Activo,
+                            Orden = producto.Categoria.Orden
+                        }
+                };
+
+                return Ok(resultado);
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new { mensaje = ex.Message });
+                return BadRequest(new
+                {
+                    mensaje = ex.Message
+                });
             }
         }
 

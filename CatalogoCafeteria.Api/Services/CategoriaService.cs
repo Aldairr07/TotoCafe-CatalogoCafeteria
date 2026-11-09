@@ -10,11 +10,23 @@ namespace CatalogoCafeteria.Api.Services
 
         public CategoriaService(ICategoriaRepository repository)
         {
-            this._repository = repository;
+            _repository = repository;
         }
-        public Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
+
+        public async Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
         {
-            throw new NotImplementedException();
+            if (categoriaId <= 0)
+            {
+                throw new ArgumentException(
+                    "El ID de la categoría no es válido.");
+            }
+
+            return await _repository.GetCategoriaByIdAsync(categoriaId);
+        }
+
+        public async Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync()
+        {
+            return await _repository.GetCategoriasPublicasAsync();
         }
     }
 }

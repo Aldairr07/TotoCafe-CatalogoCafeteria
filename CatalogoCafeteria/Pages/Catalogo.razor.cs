@@ -1,5 +1,5 @@
-using CatalogoCafeteria.Models;
 using CatalogoCafeteria.Services;
+using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
 using System.Globalization;
 
@@ -8,54 +8,109 @@ namespace CatalogoCafeteria.Pages
     public partial class Catalogo : ComponentBase
     {
         [Inject]
-        protected ProductoApiService ProductoService { get; set; } = default!;
+        protected CatalogoService CatalogoService { get; set; } = default!;
 
-        protected List<ProductoCatalogo> Productos { get; set; } = new();
+        protected List<ProductoDto> Productos { get; set; } = new();
+
+        protected List<CategoriaDto> Categorias { get; set; } = new();
+
+        protected int? CategoriaSeleccionada { get; set; }
 
         protected bool Cargando { get; set; } = true;
 
         protected string? MensajeError { get; set; }
 
-        protected override async Task OnInitializedAsync()
+        protected List<ProductoDto> ProductosFiltrados
         {
-            await CargarProductos();
+            get
+            {
+                if (!CategoriaSeleccionada.HasValue)
+                {
+                    return Productos;
+                }
+
+                return Productos
+                    .Where(p => p.IdCategoria == CategoriaSeleccionada.Value)
+                    .ToList();
+            }
         }
 
-        protected async Task CargarProductos()
+        protected override async Task OnInitializedAsync()
+        {
+            await CargarCatalogo();
+        }
+
+        protected async Task CargarCatalogo()
         {
             Cargando = true;
             MensajeError = null;
 
-            var resultado = await ProductoService.ObtenerProductosAsync();
-
-            Cargando = false;
-
-            if (!resultado.Exito)
+            try
             {
-                MensajeError = resultado.Mensaje;
-                return;
-            }
+                var productosTask =
+                    CatalogoService.ObtenerProductosAsync();
 
-            Productos = resultado.Productos;
+                var categoriasTask =
+                    CatalogoService.ObtenerCategoriasAsync();
+
+                await Task.WhenAll(
+                    productosTask,
+                    categoriasTask);
+
+                Productos = await productosTask;
+                Categorias = await categoriasTask;
+
+                CategoriaSeleccionada = null;
+            }
+            catch (HttpRequestException)
+            {
+                MensajeError =
+                    "No fue posible comunicarse con el servidor. Inténtalo nuevamente.";
+            }
+            catch (Exception)
+            {
+                MensajeError =
+                    "Ocurrió un error al cargar el catálogo.";
+            }
+            finally
+            {
+                Cargando = false;
+            }
+        }
+
+        protected void SeleccionarCategoria(int? categoriaId)
+        {
+            CategoriaSeleccionada = categoriaId;
+        }
+
+        protected string ObtenerClaseBotonCategoria(int? categoriaId)
+        {
+            return CategoriaSeleccionada == categoriaId
+                ? "btn btn-primary"
+                : "btn btn-outline-primary";
         }
 
         protected static string DescripcionCorta(string? descripcion)
         {
             if (string.IsNullOrWhiteSpace(descripcion))
             {
-                return "Sin descripción.";
+                return "Sin descripción disponible.";
             }
 
             var texto = descripcion.Trim();
 
-            return texto.Length <= 110
+            const int longitudMaxima = 100;
+
+            return texto.Length <= longitudMaxima
                 ? texto
-                : $"{texto[..110].TrimEnd()}...";
+                : $"{texto[..longitudMaxima].TrimEnd()}...";
         }
 
         protected static string FormatearPrecio(decimal precio)
         {
-            return precio.ToString("C", CultureInfo.GetCultureInfo("es-MX"));
+            return precio.ToString(
+                "C",
+                CultureInfo.GetCultureInfo("es-MX"));
         }
     }
 }
