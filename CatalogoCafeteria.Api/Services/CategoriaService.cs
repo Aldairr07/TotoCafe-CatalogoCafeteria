@@ -1,32 +1,115 @@
-﻿using CatalogoCafeteria.Api.Contracts.Repositories;
+﻿
+using CatalogoCafeteria.Api.Contracts.Repositories;
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Models;
+using CatalogoCafeteria.Shared.DTOs;
 
-namespace CatalogoCafeteria.Api.Services
+namespace CatalogoCafeteria.Api.Services;
+
+public class CategoriaService : ICategoriaService
 {
-    public class CategoriaService : ICategoriaService
+    private readonly ICategoriaRepository _repository;
+
+    public CategoriaService(ICategoriaRepository repository)
     {
-        private readonly ICategoriaRepository _repository;
+        _repository = repository;
+    }
 
-        public CategoriaService(ICategoriaRepository repository)
+    public async Task<Categoria?> GetCategoriaByIdAsync(int id)
+    {
+        if (id <= 0)
+            throw new ArgumentException("ID de categoría inválido.");
+
+        return await _repository.GetCategoriaByIdAsync(id);
+    }
+
+    public async Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync()
+    {
+        return await _repository.GetCategoriasPublicasAsync();
+    }
+
+    public async Task<IEnumerable<Categoria>> GetCategoriasAdminAsync()
+    {
+        return await _repository.GetCategoriasAdminAsync();
+    }
+
+    public async Task<Categoria> CrearCategoriaAsync(CategoriaDto dto)
+    {
+        ValidarDatos(dto);
+
+        string nombre = dto.Nombre.Trim();
+
+        if (await _repository.ExisteNombreAsync(nombre))
+            throw new InvalidOperationException(
+                "Ya existe una categoría con ese nombre.");
+
+        var categoria = new Categoria
         {
-            _repository = repository;
-        }
+            Nombre = nombre,
+            Descripcion = dto.Descripcion?.Trim(),
+            Orden = dto.Orden,
+            Activo = true
+        };
 
-        public async Task<Categoria?> GetCategoriaByIdAsync(int categoriaId)
-        {
-            if (categoriaId <= 0)
-            {
-                throw new ArgumentException(
-                    "El ID de la categoría no es válido.");
-            }
+        return await _repository.CrearCategoriaAsync(categoria);
+    }
 
-            return await _repository.GetCategoriaByIdAsync(categoriaId);
-        }
+    public async Task<Categoria> ActualizarCategoriaAsync(
+        int id, CategoriaDto dto)
+    {
+        if (id <= 0)
+            throw new ArgumentException("ID de categoría inválido.");
 
-        public async Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync()
-        {
-            return await _repository.GetCategoriasPublicasAsync();
-        }
+        var categoria = await _repository.GetCategoriaByIdAsync(id);
+
+        if (categoria == null)
+            throw new KeyNotFoundException("Categoría no encontrada.");
+
+        ValidarDatos(dto);
+
+        string nombre = dto.Nombre.Trim();
+
+        if (await _repository.ExisteNombreAsync(nombre, id))
+            throw new InvalidOperationException(
+                "Ya existe otra categoría con ese nombre.");
+
+        categoria.Nombre = nombre;
+        categoria.Descripcion = dto.Descripcion?.Trim();
+        categoria.Orden = dto.Orden;
+
+        return await _repository.ActualizarCategoriaAsync(categoria);
+    }
+
+    public async Task<Categoria> DesactivarCategoriaAsync(int id)
+    {
+        if (id <= 0)
+            throw new ArgumentException("ID de categoría inválido.");
+
+        var categoria = await _repository.GetCategoriaByIdAsync(id);
+
+        if (categoria == null)
+            throw new KeyNotFoundException("Categoría no encontrada.");
+
+        categoria.Activo = false;
+
+        return await _repository.ActualizarCategoriaAsync(categoria);
+    }
+
+    private static void ValidarDatos(CategoriaDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Nombre))
+            throw new ArgumentException("El nombre es obligatorio.");
+
+        if (dto.Nombre.Trim().Length > 100)
+            throw new ArgumentException(
+                "El nombre no puede superar 100 caracteres.");
+
+        if (dto.Descripcion?.Length > 200)
+            throw new ArgumentException(
+                "La descripción no puede superar 200 caracteres.");
+
+        if (dto.Orden < 0 || dto.Orden > 9999)
+            throw new ArgumentException(
+                "El orden debe estar entre 0 y 9999.");
     }
 }

@@ -1,11 +1,15 @@
 ﻿using CatalogoCafeteria.Api.Models;
+using CatalogoCafeteria.Shared.DTOs;
 
-namespace CatalogoCafeteria.Api.Contracts.Services
+namespace CatalogoCafeteria.Api.Contracts.Services;
+
+public interface ICategoriaService
 {
-    public interface ICategoriaService
-    {
-        Task<Categoria?> GetCategoriaByIdAsync(int categoriaId);
+    Task<Categoria?> GetCategoriaByIdAsync(int id);
+    Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync();
+    Task<IEnumerable<Categoria>> GetCategoriasAdminAsync();
 
-        Task<IEnumerable<Categoria>> GetCategoriasPublicasAsync();
-    }
+    Task<Categoria> CrearCategoriaAsync(CategoriaDto dto);
+    Task<Categoria> ActualizarCategoriaAsync(int id, CategoriaDto dto);
+    Task<Categoria> DesactivarCategoriaAsync(int id);
 }
