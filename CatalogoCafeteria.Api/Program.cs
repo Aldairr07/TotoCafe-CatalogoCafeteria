@@ -143,6 +143,9 @@ builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 
+builder.Services.AddScoped<IMenuDiarioRepository, MenuDiarioRepository>();
+builder.Services.AddScoped<IMenuDiarioService, MenuDiarioService>();
+
 var app = builder.Build();
 
 // Configuración del entorno de desarrollo
