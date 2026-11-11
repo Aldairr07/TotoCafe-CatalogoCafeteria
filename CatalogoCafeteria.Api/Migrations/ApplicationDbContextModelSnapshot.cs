@@ -210,11 +210,15 @@ namespace CatalogoCafeteria.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MenuDiarioId");
-
                     b.HasIndex("ProductoId");
 
-                    b.ToTable("MenuDiarioDetalles");
+                    b.HasIndex("MenuDiarioId", "ProductoId")
+                        .IsUnique();
+
+                    b.ToTable("MenuDiarioDetalles", t =>
+                        {
+                            t.HasCheckConstraint("CK_MenuDiarioDetalle_PrecioDia", "[PrecioDia] > 0");
+                        });
                 });
 
             modelBuilder.Entity("CatalogoCafeteria.Api.Models.Producto", b =>
