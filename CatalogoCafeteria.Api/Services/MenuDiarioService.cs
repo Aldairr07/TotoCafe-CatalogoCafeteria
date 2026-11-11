@@ -19,6 +19,11 @@ namespace CatalogoCafeteria.Api.Services
             return await _menuDiarioRepository.GetMenuPublicoByFechaAsync(fecha);
         }
 
+        public async Task<MenuDiario?> GetMenuAdminByFechaAsync(DateOnly fecha)
+        {
+            return await _menuDiarioRepository.GetMenuCompletoByFechaAsync(fecha);
+        }
+
         public async Task<MenuDiario> CreateMenuAsync(CrearMenuDiarioDto menuDto, string usuarioId)
         {
             var fecha = menuDto.Fecha!.Value;

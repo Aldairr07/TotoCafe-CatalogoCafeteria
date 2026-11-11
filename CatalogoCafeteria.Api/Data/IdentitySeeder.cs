@@ -15,6 +15,8 @@ public static class IdentitySeeder
         var dbContext =
             scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
+        await dbContext.Database.MigrateAsync();
+
         if (!await dbContext.Categorias.AnyAsync())
         {
             dbContext.Categorias.AddRange(

@@ -1,0 +1,80 @@
+.menu-admin-contenedor {
+    max-width: 1360px;
+}
+
+.menu-admin-barra-fecha {
+    background: var(--cafe-superficie);
+    border: 1px solid var(--cafe-borde) !important;
+}
+
+.menu-admin-lista-productos,
+.menu-admin-lista-seleccionados {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    max-height: 620px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+.menu-admin-item-catalogo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--cafe-borde);
+    background: var(--cafe-superficie);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.menu-admin-item-catalogo:hover {
+    border-color: var(--cafe-acento);
+    background: var(--cafe-acento-suave);
+}
+
+.menu-admin-item-catalogo.seleccionado {
+    border-color: var(--cafe-primario);
+    background: var(--cafe-acento-suave);
+}
+
+.menu-admin-item-seleccionado {
+    padding: 0.85rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--cafe-borde);
+    background: var(--cafe-superficie);
+    transition: opacity 0.15s ease;
+}
+
+.menu-admin-item-seleccionado.no-disponible {
+    opacity: 0.75;
+    background: var(--cafe-terciario);
+}
+
+.menu-admin-miniatura {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    border: 1px solid var(--cafe-borde);
+    flex-shrink: 0;
+}
+
+.menu-admin-sin-imagen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cafe-terciario);
+    color: var(--cafe-texto-suave);
+    font-size: 1.25rem;
+}
+
+@media (max-width: 991.98px) {
+    .menu-admin-lista-productos,
+    .menu-admin-lista-seleccionados {
+        max-height: none;
+        overflow-y: visible;
+    }
+}
+

@@ -36,6 +36,24 @@ namespace CatalogoCafeteria.Api.Controllers
             return Ok(MapearMenu(menu, incluirAuditoria: false));
         }
 
+        // Consultar Menú completo por fecha (Administración)
+        [HttpGet("admin/{fecha}")]
+        [Authorize(Roles = Roles.Administrador)]
+        public async Task<IActionResult> ObtenerMenuAdmin(DateOnly fecha)
+        {
+            var menu = await _menuDiarioService.GetMenuAdminByFechaAsync(fecha);
+
+            if (menu == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = $"No existe un menú registrado para el {fecha:yyyy-MM-dd}."
+                });
+            }
+
+            return Ok(MapearMenu(menu, incluirAuditoria: true));
+        }
+
         //Crear Menu
         [HttpPost]
         [Authorize(Roles = Roles.Administrador)]

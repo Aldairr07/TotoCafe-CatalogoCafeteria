@@ -1,0 +1,539 @@
+@page "/admin/menu-diario"
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Menú Diario - Administración</PageTitle>
+
+<div class="container-fluid py-3 menu-admin-contenedor">
+    <!-- Encabezado principal -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1 cafe-titulo">Configuración del Menú Diario</h2>
+            <p class="text-muted mb-0">
+                Selecciona una fecha, asigna los productos activos disponibles y guarda o actualiza el menú del día.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/admin" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+                Volver al panel
+            </a>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    disabled="@(CargandoMenuFecha || CargandoCatalogo || Guardando)"
+                    @onclick="() => CargarDatosInicialesAsync()">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+                Actualizar datos
+            </button>
+        </div>
+    </div>
+
+    <!-- Mensajes de confirmación, advertencia y error -->
+    @if (!string.IsNullOrWhiteSpace(MensajeAlerta))
+    {
+        <div class="alert alert-@TipoAlerta alert-dismissible fade show shadow-sm mb-3" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi @(TipoAlerta == "success" ? "bi-check-circle-fill" : TipoAlerta == "warning" ? "bi-exclamation-triangle-fill" : "bi-x-circle-fill")"
+                   aria-hidden="true"></i>
+                <div>
+                    <strong>@(TipoAlerta == "success" ? "¡Operación exitosa!" : TipoAlerta == "warning" ? "Validación:" : "Error:")</strong>
+                    @MensajeAlerta
+                </div>
+            </div>
+            <button type="button"
+                    class="btn-close"
+                    aria-label="Cerrar"
+                    @onclick="LimpiarAlerta"></button>
+        </div>
+    }
+
+    @if (ErroresValidacion.Any())
+    {
+        <div class="alert alert-warning shadow-sm mb-3" role="alert">
+            <div class="fw-semibold mb-1">
+                <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+                Corrige los siguientes detalles:
+            </div>
+            <ul class="mb-0 ps-3 small">
+                @foreach (var error in ErroresValidacion)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <!-- Barra de selección de fecha y estado del menú -->
+    <div class="card shadow-sm border-0 mb-4 menu-admin-barra-fecha">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <!-- Selector de fecha -->
+                <div class="col-12 col-lg-5">
+                    <label for="selectorFechaMenu" class="form-label small text-muted fw-semibold mb-1">
+                        Fecha del menú diario
+                    </label>
+                    <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
+                        <div class="input-group">
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    title="Día anterior"
+                                    aria-label="Día anterior"
+                                    disabled="@(CargandoMenuFecha || Guardando)"
+                                    @onclick="() => CambiarDiaAsync(-1)">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </button>
+
+                            <input id="selectorFechaMenu"
+                                   type="date"
+                                   class="form-control fw-semibold text-center"
+                                   value="@FechaInputTexto"
+                                   disabled="@(CargandoMenuFecha || Guardando)"
+                                   @onchange="AlCambiarFechaInput" />
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    title="Día siguiente"
+                                    aria-label="Día siguiente"
+                                    disabled="@(CargandoMenuFecha || Guardando)"
+                                    @onclick="() => CambiarDiaAsync(1)">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="d-flex gap-1">
+                            <button type="button"
+                                    class="btn btn-sm @(FechaSeleccionada == DateOnly.FromDateTime(DateTime.Today) ? "btn-primary" : "btn-outline-primary") text-nowrap"
+                                    disabled="@(CargandoMenuFecha || Guardando)"
+                                    @onclick="() => SeleccionarFechaRapidaAsync(DateOnly.FromDateTime(DateTime.Today))">
+                                Hoy
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm @(FechaSeleccionada == DateOnly.FromDateTime(DateTime.Today.AddDays(1)) ? "btn-primary" : "btn-outline-primary") text-nowrap"
+                                    disabled="@(CargandoMenuFecha || Guardando)"
+                                    @onclick="() => SeleccionarFechaRapidaAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(1)))">
+                                Mañana
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estado actual de la fecha seleccionada -->
+                <div class="col-12 col-sm-7 col-lg-4">
+                    <div class="d-flex flex-column gap-1">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            @if (CargandoMenuFecha)
+                            {
+                                <span class="badge bg-secondary">
+                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                    Consultando fecha...
+                                </span>
+                            }
+                            else if (ExisteMenuEnServidor)
+                            {
+                                <span class="badge bg-info text-dark">
+                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
+                                    Menú registrado (Modo edición)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+                                    Nuevo menú por registrar
+                                </span>
+                            }
+
+                            <span class="badge bg-primary">
+                                @ProductosEnMenu.Count @(ProductosEnMenu.Count == 1 ? "producto asignado" : "productos asignados")
+                            </span>
+                        </div>
+
+                        <small class="text-muted">
+                            Fecha seleccionada: <strong>@FechaSeleccionada.ToString("dd/MM/yyyy")</strong>
+                            @if (!string.IsNullOrWhiteSpace(CreadoPorNombre))
+                            {
+                                <span> · Registrado por: <strong>@CreadoPorNombre</strong></span>
+                            }
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Interruptor de menú activo y botón de guardado rápido -->
+                <div class="col-12 col-sm-5 col-lg-3 d-flex flex-column align-items-sm-end justify-content-center gap-2">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               role="switch"
+                               id="chkMenuActivo"
+                               disabled="@Guardando"
+                               @bind="MenuActivo" />
+                        <label class="form-check-label fw-semibold" for="chkMenuActivo">
+                            @(MenuActivo ? "Menú público activo" : "Menú oculto (Inactivo)")
+                        </label>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-primary w-100"
+                            disabled="@(Guardando || CargandoMenuFecha)"
+                            @onclick="GuardarConfiguracionAsync">
+                        @if (Guardando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            <span>@(ExisteMenuEnServidor ? "Actualizando..." : "Guardando...")</span>
+                        }
+                        else
+                        {
+                            <i class="bi @(ExisteMenuEnServidor ? "bi-check2-circle" : "bi-cloud-arrow-up") me-1" aria-hidden="true"></i>
+                            <span>@(ExisteMenuEnServidor ? "Actualizar menú del día" : "Guardar menú del día")</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conmutador de pestañas en pantallas móviles para facilitar la navegación táctil -->
+    <div class="d-lg-none mb-3">
+        <div class="btn-group w-100 shadow-sm" role="group" aria-label="Cambiar vista en móvil">
+            <button type="button"
+                    class="btn @(VistaMovilActiva == "disponibles" ? "btn-primary" : "btn-outline-primary")"
+                    @onclick='() => VistaMovilActiva = "disponibles"'>
+                <i class="bi bi-cup-hot me-1" aria-hidden="true"></i>
+                Catálogo activo (@ProductosActivos.Count)
+            </button>
+            <button type="button"
+                    class="btn @(VistaMovilActiva == "seleccionados" ? "btn-primary" : "btn-outline-primary")"
+                    @onclick='() => VistaMovilActiva = "seleccionados"'>
+                <i class="bi bi-journal-check me-1" aria-hidden="true"></i>
+                En el menú (@ProductosEnMenu.Count)
+            </button>
+        </div>
+    </div>
+
+    <!-- Paneles principales: Catálogo de productos activos (izquierda) y Menú del día (derecha) -->
+    <div class="row g-4">
+        <!-- Columna 1: Productos activos disponibles para seleccionar -->
+        <div class="col-12 col-lg-6 @(VistaMovilActiva == "seleccionados" ? "d-none d-lg-block" : "")">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h5 class="mb-0 fw-bold">
+                            <i class="bi bi-grid me-2 text-primary" aria-hidden="true"></i>
+                            Productos activos disponibles
+                        </h5>
+                        <small class="text-muted">
+                            Toca un producto para agregarlo o quitarlo del menú del día.
+                        </small>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            disabled="@(!ProductosActivosFiltrados.Any() || Guardando)"
+                            @onclick="AgregarTodosFiltrados">
+                        + Agregar visibles
+                    </button>
+                </div>
+
+                <div class="card-body">
+                    <!-- Filtros de búsqueda y categoría -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-7">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">
+                                    <i class="bi bi-search" aria-hidden="true"></i>
+                                </span>
+                                <input type="text"
+                                       class="form-control"
+                                       placeholder="Buscar producto o descripción..."
+                                       @bind="TextoBusqueda"
+                                       @bind:event="oninput" />
+                                @if (!string.IsNullOrWhiteSpace(TextoBusqueda))
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            title="Limpiar búsqueda"
+                                            @onclick="() => TextoBusqueda = string.Empty">
+                                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-sm-5">
+                            <select class="form-select form-select-sm"
+                                    aria-label="Filtrar por categoría"
+                                    @bind="CategoriaSeleccionada">
+                                <option value="todas">Todas las categorías (@ProductosActivos.Count)</option>
+                                @foreach (var cat in CategoriasDisponibles)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Lista de productos activos -->
+                    @if (CargandoCatalogo)
+                    {
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Cargando productos...</span>
+                            </div>
+                            <p class="mt-2 mb-0 text-muted">Cargando productos activos...</p>
+                        </div>
+                    }
+                    else if (!ProductosActivosFiltrados.Any())
+                    {
+                        <div class="text-center py-5 px-3">
+                            <i class="bi bi-search fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                            <h6 class="text-muted mb-1">No se encontraron productos activos</h6>
+                            <p class="small text-muted mb-0">
+                                Cambia el filtro de búsqueda o verifica que existan productos activos en el catálogo.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="menu-admin-lista-productos">
+                            @foreach (var prod in ProductosActivosFiltrados)
+                            {
+                                var seleccionado = EstaEnMenu(prod.IdProducto);
+
+                                <div class="menu-admin-item-catalogo @(seleccionado ? "seleccionado" : "")"
+                                     @onclick="() => AlternarProducto(prod)">
+                                    <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                                        @if (!string.IsNullOrWhiteSpace(prod.ImagenUrl))
+                                        {
+                                            <img src="@prod.ImagenUrl"
+                                                 alt="@prod.Nombre"
+                                                 class="menu-admin-miniatura"
+                                                 onerror="this.style.display='none'" />
+                                        }
+                                        else
+                                        {
+                                            <div class="menu-admin-miniatura menu-admin-sin-imagen">
+                                                <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                                            </div>
+                                        }
+
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                <span class="fw-semibold text-truncate">@prod.Nombre</span>
+                                                <span class="badge bg-light text-secondary border small">
+                                                    @ObtenerNombreCategoria(prod)
+                                                </span>
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(prod.Descripcion))
+                                            {
+                                                <div class="small text-muted text-truncate">
+                                                    @prod.Descripcion
+                                                </div>
+                                            }
+
+                                            <div class="small fw-bold text-primary mt-1">
+                                                Precio base: $@prod.Precio.ToString("N2")
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="ms-2 flex-shrink-0">
+                                        @if (seleccionado)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Quitar del menú del día"
+                                                    @onclick:stopPropagation="true"
+                                                    @onclick="() => QuitarProductoDelMenu(prod.IdProducto)">
+                                                <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>
+                                                Quitar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success"
+                                                    title="Agregar al menú del día"
+                                                    @onclick:stopPropagation="true"
+                                                    @onclick="() => AlternarProducto(prod)">
+                                                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+                                                Agregar
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna 2: Productos configurados en el menú de la fecha seleccionada -->
+        <div class="col-12 col-lg-6 @(VistaMovilActiva == "disponibles" ? "d-none d-lg-block" : "")">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h5 class="mb-0 fw-bold">
+                            <i class="bi bi-journal-check me-2 text-primary" aria-hidden="true"></i>
+                            Menú para el @FechaSeleccionada.ToString("dd/MM/yyyy")
+                        </h5>
+                        <small class="text-muted">
+                            Ajusta el precio del día, la disponibilidad o retira productos antes de guardar.
+                        </small>
+                    </div>
+
+                    @if (ProductosEnMenu.Any())
+                    {
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger"
+                                disabled="@Guardando"
+                                @onclick="VaciarSeleccion">
+                            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>
+                            Quitar todos
+                        </button>
+                    }
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    @if (CargandoMenuFecha)
+                    {
+                        <div class="text-center py-5 my-auto">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Consultando menú...</span>
+                            </div>
+                            <p class="mt-2 mb-0 text-muted">Cargando configuración del menú para esta fecha...</p>
+                        </div>
+                    }
+                    else if (!ProductosEnMenu.Any())
+                    {
+                        <div class="text-center py-5 px-3 my-auto">
+                            <i class="bi bi-calendar2-plus fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+                            <h5 class="text-muted">Aún no hay productos seleccionados</h5>
+                            <p class="text-muted small mb-3">
+                                Selecciona uno o más productos activos del catálogo para armar el menú del
+                                <strong>@FechaSeleccionada.ToString("dd/MM/yyyy")</strong>.
+                            </p>
+                            <button type="button"
+                                    class="btn btn-outline-primary d-lg-none"
+                                    @onclick='() => VistaMovilActiva = "disponibles"'>
+                                Ir al catálogo de productos activos
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="menu-admin-lista-seleccionados flex-grow-1">
+                            @foreach (var item in ProductosEnMenu)
+                            {
+                                <div class="menu-admin-item-seleccionado @(!item.Disponible ? "no-disponible" : "")">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            @if (!string.IsNullOrWhiteSpace(item.ImagenUrl))
+                                            {
+                                                <img src="@item.ImagenUrl"
+                                                     alt="@item.Nombre"
+                                                     class="menu-admin-miniatura"
+                                                     onerror="this.style.display='none'" />
+                                            }
+                                            else
+                                            {
+                                                <div class="menu-admin-miniatura menu-admin-sin-imagen">
+                                                    <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                                                </div>
+                                            }
+
+                                            <div class="min-w-0">
+                                                <div class="fw-bold text-truncate">@item.Nombre</div>
+                                                <div class="small text-muted">
+                                                    @item.CategoriaNombre · Base: $@item.PrecioCatalogo.ToString("N2")
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger flex-shrink-0"
+                                                title="Quitar producto del menú"
+                                                disabled="@Guardando"
+                                                @onclick="() => QuitarProductoDelMenu(item.IdProducto)">
+                                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                            <span class="d-none d-sm-inline ms-1">Quitar</span>
+                                        </button>
+                                    </div>
+
+                                    <div class="row g-2 align-items-center pt-2 border-top">
+                                        <div class="col-12 col-sm-7">
+                                            <label class="form-label small text-muted mb-1">
+                                                Precio del día ($)
+                                            </label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">$</span>
+                                                <input type="number"
+                                                       class="form-control @(item.PrecioDia < 0.01m || item.PrecioDia > 9999.99m ? "is-invalid" : "")"
+                                                       step="0.01"
+                                                       min="0.01"
+                                                       max="9999.99"
+                                                       disabled="@Guardando"
+                                                       @bind="item.PrecioDia" />
+                                                @if (item.PrecioDia != item.PrecioCatalogo && item.PrecioCatalogo > 0)
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary"
+                                                            title="Restaurar precio de catálogo ($@item.PrecioCatalogo.ToString("N2"))"
+                                                            @onclick="() => RestaurarPrecioBase(item)">
+                                                        Base
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12 col-sm-5 d-flex align-items-center justify-content-sm-end mt-2 mt-sm-4">
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       role="switch"
+                                                       id="chkDisp_@item.IdProducto"
+                                                       disabled="@Guardando"
+                                                       @bind="item.Disponible" />
+                                                <label class="form-check-label small fw-semibold"
+                                                       for="chkDisp_@item.IdProducto">
+                                                    @(item.Disponible ? "Disponible hoy" : "Agotado / Oculto")
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Pie con resumen y botón principal de guardado -->
+                        <div class="border-top pt-3 mt-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                            <div class="small text-muted">
+                                <strong>@ProductosEnMenu.Count(p => p.Disponible)</strong> disponibles de
+                                <strong>@ProductosEnMenu.Count</strong> seleccionados.
+                            </div>
+
+                            <button type="button"
+                                    class="btn btn-primary px-4"
+                                    disabled="@(Guardando || CargandoMenuFecha)"
+                                    @onclick="GuardarConfiguracionAsync">
+                                @if (Guardando)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>@(ExisteMenuEnServidor ? "Actualizando..." : "Guardando...")</span>
+                                }
+                                else
+                                {
+                                    <i class="bi @(ExisteMenuEnServidor ? "bi-check2-circle" : "bi-cloud-arrow-up") me-1" aria-hidden="true"></i>
+                                    <span>@(ExisteMenuEnServidor ? "Actualizar menú del día" : "Guardar menú del día")</span>
+                                }
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -2,11 +2,43 @@
 
 <PageTitle>Catálogo de productos</PageTitle>
 
-<div class="mb-4">
-    <h1 class="h3 mb-1 cafe-titulo">Catálogo de productos</h1>
-    <p class="text-muted mb-0">
-        Consulta los platillos disponibles de la cafetería.
-    </p>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1 cafe-titulo">Catálogo de productos</h1>
+        <p class="text-muted mb-0">
+            Consulta los platillos disponibles de la cafetería o revisa el menú del día.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group" role="group" aria-label="Modo de visualización del catálogo">
+            <button type="button"
+                    class="btn @(!SoloMenuDelDia ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => CambiarVistaMenuAsync(false)">
+                Catálogo completo
+            </button>
+            <button type="button"
+                    class="btn @(SoloMenuDelDia ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => CambiarVistaMenuAsync(true)">
+                Menú del día
+                @if (MenuDelDiaActual?.Detalles != null && MenuDelDiaActual.Detalles.Any(d => d.Disponible))
+                {
+                    <span class="badge bg-light text-dark ms-1">
+                        @MenuDelDiaActual.Detalles.Count(d => d.Disponible)
+                    </span>
+                }
+            </button>
+        </div>
+
+        @if (SoloMenuDelDia)
+        {
+            <input type="date"
+                   class="form-control w-auto"
+                   aria-label="Fecha del menú del día"
+                   value="@FechaMenuTexto"
+                   @onchange="AlCambiarFechaMenuAsync" />
+        }
+    </div>
 </div>
 
 @if (Cargando)
@@ -57,7 +89,11 @@ else
     @if (ProductosFiltrados.Count == 0)
     {
         <div class="alert alert-info" role="alert">
-            @if (CategoriaSeleccionada.HasValue)
+            @if (SoloMenuDelDia && MenuDelDiaActual == null)
+            {
+                <span>@(MensajeMenuDia ?? $"No hay un menú diario configurado para el {FechaMenu:dd/MM/yyyy}.")</span>
+            }
+            else if (CategoriaSeleccionada.HasValue)
             {
                 <span>No hay productos disponibles en esta categoría.</span>
             }

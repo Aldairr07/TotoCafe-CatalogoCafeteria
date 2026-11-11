@@ -389,10 +389,13 @@ namespace CatalogoCafeteria.Services
 
             if (!string.IsNullOrWhiteSpace(categoriaNombre))
             {
+                bool categoriaActiva = ObtenerBooleano(item, "categoriaActivo", true);
+
                 dto.Categoria = new CategoriaDto
                 {
                     IdCategoria = idCategoria,
-                    Nombre = categoriaNombre
+                    Nombre = categoriaNombre,
+                    Activo = categoriaActiva
                 };
             }
 

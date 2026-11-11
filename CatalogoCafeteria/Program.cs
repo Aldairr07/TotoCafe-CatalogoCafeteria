@@ -51,6 +51,9 @@ builder.Services.AddScoped<AuthService>();
 // Servicios relacionados con productos
 builder.Services.AddScoped<ProductoApiService>();
 
+// Servicio HTTP para administración y consulta del menú diario
+builder.Services.AddScoped<MenuDiarioApiService>();
+
 // Servicio para el catálogo público
 builder.Services.AddScoped<CatalogoService>();
 

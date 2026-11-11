@@ -67,6 +67,7 @@ namespace CatalogoCafeteria.Api.Controllers
                 p.ImagenUrl,
                 p.CategoriaId,
                 CategoriaNombre = p.Categoria?.Nombre,
+                CategoriaActivo = p.Categoria == null || p.Categoria.Activo,
                 p.Activo
             });
 
