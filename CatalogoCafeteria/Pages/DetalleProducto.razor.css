@@ -1,9 +1,18 @@
+/* Detalle de producto cafetero */
+
 .detalle-imagen {
     max-height: 420px;
     object-fit: cover;
+    border-radius: 1.1rem;
 }
 
 .detalle-imagen-placeholder {
     height: 320px;
-    background-color: #f1f3f5;
+    background: linear-gradient(135deg, var(--cafe-terciario), var(--cafe-fondo));
+    color: var(--cafe-acento);
+    font-size: 3rem;
+}
+
+::deep .badge-categoria {
+    align-self: flex-start;
 }

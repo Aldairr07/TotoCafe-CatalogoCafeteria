@@ -1,120 +1,124 @@
 @using CatalogoCafeteria.Services
 @using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Routing
 
 @inject AuthService AuthService
 @inject NavigationManager Navigation
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">CatalogoCafeteria</a>
+@implements IDisposable
 
-        <button title="Navigation menu"
-                class="navbar-toggler"
-                @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</div>
+<div class="cafe-nav-envoltura">
 
-<div class="@NavMenuCssClass nav-scrollable"
-     @onclick="ToggleNavMenu">
+    <div class="cafe-nav-marco d-flex flex-column w-100">
 
-    <nav class="nav flex-column">
+    <header class="cafe-nav-cabecera">
+        <a class="cafe-nav-marca" href="">
+            <span class="cafe-nav-marca-icono bi bi-cup-hot-fill" aria-hidden="true"></span>
+            <span class="cafe-nav-marca-texto">
+                Cafetería
+                <small>Catálogo digital</small>
+            </span>
+        </a>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link"
-                     href=""
-                     Match="NavLinkMatch.All">
+        <div class="cafe-nav-acciones d-flex align-items-center gap-2">
+            <ThemeToggle VarianteEspresso="true" />
 
-                <span class="bi bi-house-door-fill-nav-menu"
-                      aria-hidden="true"></span>
-
-                Home
-            </NavLink>
+            <button class="cafe-nav-hamburguesa"
+                    type="button"
+                    title="Menú de navegación"
+                    aria-label="@(collapseNavMenu ? "Abrir menú de navegación" : "Cerrar menú de navegación")"
+                    aria-expanded="@(collapseNavMenu ? "false" : "true")"
+                    @onclick="ToggleNavMenu">
+                <span class="bi @(collapseNavMenu ? "bi-list" : "bi-x-lg")" aria-hidden="true"></span>
+            </button>
         </div>
+    </header>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link"
-                     href="catalogo">
+    <div class="@NavMenuCssClass cafe-nav-contenido nav-scrollable"
+         @onclick="ToggleNavMenu">
 
-                <span class="bi bi-list-nested-nav-menu"
-                      aria-hidden="true"></span>
+        <nav class="nav flex-column cafe-nav" aria-label="Navegación principal">
 
-                Catálogo
-            </NavLink>
-        </div>
-
-       
-
-        <AuthorizeView Roles="Administrador">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link"
-                         href="admin"
+            <div class="cafe-nav-item">
+                <NavLink class="cafe-nav-enlace"
+                         href=""
                          Match="NavLinkMatch.All">
-
-                    <span class="bi bi-gear-fill"
-                          aria-hidden="true"></span>
-
-                    Administración
+                    <i class="bi bi-house-door" aria-hidden="true"></i>
+                    <span>Inicio</span>
                 </NavLink>
             </div>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link"
-                         href="admin/productos">
-
-                    <span class="bi bi-list-nested-nav-menu"
-                          aria-hidden="true"></span>
-
-                    Productos (Admin)
+            <div class="cafe-nav-item">
+                <NavLink class="cafe-nav-enlace"
+                         href="catalogo">
+                    <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                    <span>Catálogo</span>
                 </NavLink>
             </div>
-        </AuthorizeView>
 
-        <AuthorizeView>
-            <Authorized Context="authState">
+            <AuthorizeView Roles="Administrador">
+                <div class="cafe-nav-separador" aria-hidden="true"></div>
 
-                <div class="nav-item px-3">
-                    <span class="nav-link">
-
-                        <span class="bi bi-person-fill"
-                              aria-hidden="true"></span>
-
-                        @(authState.User.FindFirst(ClaimTypes.Email)?.Value ?? "Usuario")
-
-                    </span>
-                </div>
-
-                <div class="nav-item px-3">
-                    <button class="btn btn-link nav-link"
-                            @onclick="CerrarSesion">
-
-                        <span class="bi bi-box-arrow-right"
-                              aria-hidden="true"></span>
-
-                        Cerrar sesión
-                    </button>
-                </div>
-
-            </Authorized>
-
-            <NotAuthorized>
-
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link"
-                             href="login">
-
-                        <span class="bi bi-box-arrow-in-right"
-                              aria-hidden="true"></span>
-
-                        Iniciar sesión
+                <div class="cafe-nav-item">
+                    <NavLink class="cafe-nav-enlace"
+                             href="admin"
+                             Match="NavLinkMatch.All">
+                        <i class="bi bi-gear" aria-hidden="true"></i>
+                        <span>Administración</span>
                     </NavLink>
                 </div>
 
-            </NotAuthorized>
-        </AuthorizeView>
+                <div class="cafe-nav-item">
+                    <NavLink class="cafe-nav-enlace"
+                             href="admin/productos">
+                        <i class="bi bi-box-seam" aria-hidden="true"></i>
+                        <span>Productos (Admin)</span>
+                    </NavLink>
+                </div>
+            </AuthorizeView>
+        </nav>
 
-    </nav>
+        <footer class="cafe-nav-pie">
+            <AuthorizeView>
+                <Authorized Context="authState">
+                    <div class="cafe-nav-usuario">
+                        <span class="cafe-nav-usuario-icono bi bi-person-circle"
+                              aria-hidden="true"></span>
+                        <span class="cafe-nav-usuario-datos">
+                            <span class="cafe-nav-usuario-correo">
+                                @(authState.User.FindFirst(ClaimTypes.Email)?.Value ?? "Usuario")
+                            </span>
+                            <span class="cafe-nav-usuario-rol">Sesión activa</span>
+                        </span>
+                        <button class="cafe-nav-salir"
+                                type="button"
+                                title="Cerrar sesión"
+                                aria-label="Cerrar sesión"
+                                @onclick="CerrarSesion">
+                            <span class="bi bi-box-arrow-right" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </Authorized>
+
+                <NotAuthorized>
+                    <NavLink class="cafe-nav-enlace cafe-nav-entrar"
+                             href="login">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                        <span>Iniciar sesión</span>
+                    </NavLink>
+                </NotAuthorized>
+            </AuthorizeView>
+        </footer>
+    </div>
+</div>
+
+@if (!collapseNavMenu)
+{
+    <div class="cafe-nav-fondo"
+         @onclick="ToggleNavMenu"
+         aria-hidden="true"></div>
+}
+
 </div>
 
 @code {
@@ -122,6 +126,23 @@
 
     private string? NavMenuCssClass =>
         collapseNavMenu ? "collapse" : null;
+
+    protected override void OnInitialized()
+    {
+        // Al navegar a cualquier página el menú se guarda (se pliega),
+        // sin importar si el enlace está dentro del menú, en el contenido
+        // de la página o si la navegación fue con los botones del navegador.
+        Navigation.LocationChanged += CerrarMenuAlNavegar;
+    }
+
+    private void CerrarMenuAlNavegar(object? sender, LocationChangedEventArgs e)
+    {
+        if (!collapseNavMenu)
+        {
+            collapseNavMenu = true;
+            InvokeAsync(StateHasChanged);
+        }
+    }
 
     private void ToggleNavMenu()
     {
@@ -133,5 +154,10 @@
         await AuthService.LogoutAsync();
 
         Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= CerrarMenuAlNavegar;
     }
 }

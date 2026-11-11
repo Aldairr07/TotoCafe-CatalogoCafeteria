@@ -1,83 +1,303 @@
-.navbar-toggler {
-    background-color: rgba(255, 255, 255, 0.1);
+/* Menú lateral cafetería (superficie espresso) */
+
+/* Envoltura: sostiene el menú y el fondo oscuro (backdrop) del modo móvil */
+.cafe-nav-envoltura {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
 }
 
-.top-row {
-    min-height: 3.5rem;
-    background-color: rgba(0,0,0,0.4);
+.cafe-nav-marco {
+    flex: 1 1 auto;
+    min-height: 100%;
+    color: #F3E9DC;
 }
 
-.navbar-brand {
-    font-size: 1.1rem;
+/* ---------- Cabecera: marca + acciones ---------- */
+
+.cafe-nav-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid rgba(243, 233, 220, 0.08);
 }
 
-.bi {
-    display: inline-block;
+.cafe-nav-marca {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    min-width: 0;
+}
+
+.cafe-nav-marca-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.6rem;
+    height: 2.6rem;
+    font-size: 1.3rem;
+    color: #2A1A10;
+    background: linear-gradient(135deg, #D4A373, #C68B4E);
+    border-radius: 0.8rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.cafe-nav-marca-texto {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: #F3E9DC;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.cafe-nav-marca-texto small {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 0.66rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #C9A87F;
+}
+
+.cafe-nav-hamburguesa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    font-size: 1.3rem;
+    color: #F3E9DC;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(243, 233, 220, 0.18);
+    border-radius: 0.65rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cafe-nav-hamburguesa:hover {
+    background: #D4A373;
+    border-color: #D4A373;
+    color: #221711;
+}
+
+/* ---------- Contenido plegable ---------- */
+
+.cafe-nav-contenido {
+    /* Importante: NO declarar display aquí. El CSS aislado de Blazor compila
+       este selector con un atributo extra (.cafe-nav-contenido[b-xyz]), lo que
+       iguala la especificidad de .collapse:not(.show) de Bootstrap y, al cargarse
+       después, dejaría el menú siempre visible en móvil. El display se controla
+       abajo y con la clase .collapse de Bootstrap. */
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Menú desplegado (sin la clase .collapse): visible */
+.cafe-nav-contenido:not(.collapse) {
+    display: flex;
+}
+
+.nav-scrollable {
+    overflow-y: auto;
+}
+
+.cafe-nav {
+    padding: 1rem 0.85rem;
+    gap: 0.2rem;
+}
+
+.cafe-nav-item {
+    margin: 0;
+}
+
+.cafe-nav-separador {
+    height: 1px;
+    margin: 0.75rem 0.85rem;
+    background: linear-gradient(90deg, rgba(212, 163, 115, 0.35), transparent);
+}
+
+::deep .cafe-nav-enlace {
     position: relative;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-right: 0.75rem;
-    top: -1px;
-    background-size: cover;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.68rem 0.85rem;
+    border-radius: 0.7rem;
+    border: 1px solid transparent;
+    color: rgba(243, 233, 220, 0.78);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.bi-house-door-fill-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-house-door-fill' viewBox='0 0 16 16'%3E%3Cpath d='M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5Z'/%3E%3C/svg%3E");
+::deep .cafe-nav-enlace i {
+    font-size: 1.05rem;
+    color: rgba(212, 163, 115, 0.9);
+    transition: color 0.2s ease;
 }
 
-.bi-plus-square-fill-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-plus-square-fill' viewBox='0 0 16 16'%3E%3Cpath d='M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm6.5 4.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3a.5.5 0 0 1 1 0z'/%3E%3C/svg%3E");
+::deep .cafe-nav-enlace:hover {
+    background: rgba(212, 163, 115, 0.14);
+    color: #FFF9F0;
 }
 
-.bi-list-nested-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-list-nested' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M4.5 11.5A.5.5 0 0 1 5 11h10a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 1 3h10a.5.5 0 0 1 0 1H1a.5.5 0 0 1-.5-.5z'/%3E%3C/svg%3E");
+::deep .cafe-nav-enlace.active {
+    background: linear-gradient(90deg, rgba(212, 163, 115, 0.22), rgba(212, 163, 115, 0.06));
+    border-color: rgba(212, 163, 115, 0.35);
+    color: #FFF9F0;
 }
 
-.nav-item {
-    font-size: 0.9rem;
-    padding-bottom: 0.5rem;
+::deep .cafe-nav-enlace.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    height: 56%;
+    width: 3px;
+    border-radius: 2px;
+    background: #D4A373;
 }
 
-    .nav-item:first-of-type {
-        padding-top: 1rem;
+::deep .cafe-nav-enlace.active i {
+    color: #D4A373;
+}
+
+/* ---------- Pie: usuario / sesión ---------- */
+
+.cafe-nav-pie {
+    margin-top: auto;
+    padding: 0.9rem 0.85rem 1.1rem;
+}
+
+.cafe-nav-usuario {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(243, 233, 220, 0.1);
+    border-radius: 0.85rem;
+}
+
+.cafe-nav-usuario-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.15rem;
+    color: #D4A373;
+    background: rgba(212, 163, 115, 0.12);
+    border-radius: 50%;
+}
+
+.cafe-nav-usuario-datos {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.cafe-nav-usuario-correo {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #F3E9DC;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cafe-nav-usuario-rol {
+    font-size: 0.72rem;
+    color: #A8988A;
+}
+
+.cafe-nav-salir {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.2rem;
+    height: 2.2rem;
+    margin-left: auto;
+    font-size: 0.95rem;
+    color: rgba(243, 233, 220, 0.75);
+    background: transparent;
+    border: 1px solid rgba(243, 233, 220, 0.16);
+    border-radius: 0.6rem;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cafe-nav-salir:hover {
+    background: #A1432F;
+    border-color: #A1432F;
+    color: #FFF9F0;
+}
+
+::deep .cafe-nav-entrar {
+    color: #D4A373;
+}
+
+/* ---------- Fondo oscuro del menú abierto (solo móvil) ---------- */
+
+.cafe-nav-fondo {
+    display: none;
+}
+
+@media (max-width: 640.98px) {
+    /* El menú abierto queda por encima del fondo oscuro */
+    .cafe-nav-marco {
+        position: relative;
+        z-index: 1040;
     }
 
-    .nav-item:last-of-type {
-        padding-bottom: 1rem;
+    .cafe-nav-fondo {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1030;
+        background: rgba(16, 10, 6, 0.55);
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+        cursor: pointer;
+        animation: cafe-nav-fondo-entrar 0.18s ease-out;
     }
-
-    .nav-item ::deep a {
-        color: #d7d7d7;
-        border-radius: 4px;
-        height: 3rem;
-        display: flex;
-        align-items: center;
-        line-height: 3rem;
-    }
-
-.nav-item ::deep a.active {
-    background-color: rgba(255,255,255,0.37);
-    color: white;
 }
 
-.nav-item ::deep a:hover {
-    background-color: rgba(255,255,255,0.1);
-    color: white;
+@keyframes cafe-nav-fondo-entrar {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
+
+/* ---------- Responsive: sidebar fija en escritorio ---------- */
 
 @media (min-width: 641px) {
-    .navbar-toggler {
+    .cafe-nav-hamburguesa {
         display: none;
     }
 
-    .collapse {
-        /* Never collapse the sidebar for wide screens */
-        display: block;
+    .cafe-nav-contenido.collapse {
+        /* El menú nunca se pliega en pantallas anchas */
+        display: flex;
     }
 
     .nav-scrollable {
-        /* Allow sidebar to scroll for tall menus */
-        height: calc(100vh - 3.5rem);
+        /* El sidebar completo ya mide 100vh; solo se desplaza si hay exceso */
         overflow-y: auto;
     }
 }

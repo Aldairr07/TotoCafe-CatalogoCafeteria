@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+@using CatalogoCafeteria.Services
+@inject ThemeService Tema
+
+<div class="login-layout">
+    <div class="login-layout-toggle">
+        <ThemeToggle VarianteEspresso="true" />
+    </div>
+
+    @Body
+</div>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Tema.InicializarAsync();
+        }
+    }
+}

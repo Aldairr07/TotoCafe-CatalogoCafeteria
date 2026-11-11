@@ -3,8 +3,7 @@
 <PageTitle>Catálogo de productos</PageTitle>
 
 <div class="mb-4">
-    <h1 class="h3 mb-1">Catálogo de productos</h1>
-
+    <h1 class="h3 mb-1 cafe-titulo">Catálogo de productos</h1>
     <p class="text-muted mb-0">
         Consulta los platillos disponibles de la cafetería.
     </p>
@@ -12,13 +11,8 @@
 
 @if (Cargando)
 {
-    <div class="d-flex align-items-center gap-2 text-muted"
-         role="status">
-
-        <div class="spinner-border spinner-border-sm"
-             aria-hidden="true">
-        </div>
-
+    <div class="d-flex align-items-center gap-2 text-muted" role="status">
+        <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
         <span>Cargando catálogo...</span>
     </div>
 }
@@ -26,9 +20,7 @@ else if (!string.IsNullOrWhiteSpace(MensajeError))
 {
     <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3"
          role="alert">
-
         <span>@MensajeError</span>
-
         <button type="button"
                 class="btn btn-sm btn-outline-danger"
                 @onclick="CargarCatalogo">
@@ -41,13 +33,9 @@ else
     @if (Categorias.Count > 0)
     {
         <div class="mb-4">
-
-            <h2 class="h6 mb-3">
-                Categorías
-            </h2>
+            <h2 class="h6 mb-3 cafe-titulo">Categorías</h2>
 
             <div class="d-flex flex-wrap gap-2">
-
                 <button type="button"
                         class="@ObtenerClaseBotonCategoria(null)"
                         @onclick="() => SeleccionarCategoria(null)">
@@ -62,42 +50,31 @@ else
                         @categoria.Nombre
                     </button>
                 }
-
             </div>
         </div>
     }
 
     @if (ProductosFiltrados.Count == 0)
     {
-        <div class="alert alert-info"
-             role="alert">
-
+        <div class="alert alert-info" role="alert">
             @if (CategoriaSeleccionada.HasValue)
             {
-                <span>
-                    No hay productos disponibles en esta categoría.
-                </span>
+                <span>No hay productos disponibles en esta categoría.</span>
             }
             else
             {
-                <span>
-                    Por el momento no hay productos disponibles.
-                </span>
+                <span>Por el momento no hay productos disponibles.</span>
             }
-
         </div>
     }
     else
     {
         <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
-
             @foreach (var producto in ProductosFiltrados)
             {
                 <div class="col">
-
                     <a href="/producto/@producto.IdProducto"
                        class="card h-100 shadow-sm text-decoration-none text-reset catalogo-card">
-
                         @if (!string.IsNullOrWhiteSpace(producto.ImagenUrl))
                         {
                             <img src="@producto.ImagenUrl"
@@ -108,50 +85,37 @@ else
                         else
                         {
                             <div class="catalogo-imagen-placeholder d-flex align-items-center justify-content-center">
-
-                                <span class="text-muted">
-                                    Sin imagen
-                                </span>
-
+                                <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                                <span class="visually-hidden">Sin imagen</span>
                             </div>
                         }
 
                         <div class="card-body d-flex flex-column">
-
                             @if (producto.Categoria != null)
                             {
-                                <span class="badge text-bg-secondary align-self-start mb-2">
+                                <span class="badge-categoria align-self-start mb-2">
                                     @producto.Categoria.Nombre
                                 </span>
                             }
 
-                            <h2 class="h5 card-title">
-                                @producto.Nombre
-                            </h2>
+                            <h2 class="h5 card-title cafe-titulo">@producto.Nombre</h2>
 
                             <p class="card-text text-muted flex-grow-1">
                                 @DescripcionCorta(producto.Descripcion)
                             </p>
 
                             <div class="d-flex justify-content-between align-items-center gap-2">
-
                                 <span class="fs-5 fw-semibold text-primary">
                                     @FormatearPrecio(producto.Precio)
                                 </span>
-
                                 <span class="btn btn-sm btn-primary">
                                     Ver detalle
                                 </span>
-
                             </div>
-
                         </div>
-
                     </a>
-
                 </div>
             }
-
         </div>
     }
 }

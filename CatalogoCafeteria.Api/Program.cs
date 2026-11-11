@@ -51,11 +51,22 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowBlazorWasm", policy =>
     {
-        policy.WithOrigins(
-                "https://localhost:7026",
-                "http://localhost:5261")
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        if (builder.Environment.IsDevelopment())
+        {
+            // En desarrollo se permite cualquier origen para poder probar
+            // la app desde otros dispositivos de la red local (p. ej. el celular).
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else
+        {
+            policy.WithOrigins(
+                    "https://localhost:7026",
+                    "http://localhost:5261")
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
     });
 });
 

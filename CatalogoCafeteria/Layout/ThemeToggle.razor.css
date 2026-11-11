@@ -1,0 +1,40 @@
+/* Botón redondo para alternar el tema claro/oscuro */
+
+.tema-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 1px solid var(--cafe-borde);
+    background: var(--cafe-superficie);
+    color: var(--cafe-primario);
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tema-boton:hover {
+    background: var(--cafe-acento);
+    border-color: var(--cafe-acento);
+    color: #FFF9F0;
+}
+
+.tema-boton:active {
+    transform: scale(0.92);
+}
+
+/* Variante para superficies espresso (sidebar, panel del login) */
+.tema-boton-espresso {
+    border-color: rgba(243, 233, 220, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #E9DCC9;
+}
+
+.tema-boton-espresso:hover {
+    background: #D4A373;
+    border-color: #D4A373;
+    color: #221711;
+}

@@ -1,11 +1,12 @@
 {
-  "name": "CatalogoCafeteria",
-  "short_name": "CatalogoCafeteria",
+  "name": "Catálogo Cafetería",
+  "short_name": "Cafetería",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#03173d",
+  "background_color": "#FAF6F0",
+  "theme_color": "#6F4E37",
+  "description": "Catálogo de productos de la cafetería: cafés, platillos y más.",
   "prefer_related_applications": false,
   "icons": [
     {

@@ -1,18 +1,36 @@
+/* Tarjetas del catálogo cafetero */
+
 .catalogo-imagen,
 .catalogo-imagen-placeholder {
-    height: 190px;
+    height: 205px;
     object-fit: cover;
 }
 
 .catalogo-imagen-placeholder {
-    background-color: #f1f3f5;
+    background: linear-gradient(135deg, var(--cafe-terciario), var(--cafe-fondo));
+    color: var(--cafe-acento);
+    font-size: 2.3rem;
+}
+
+.catalogo-imagen {
+    transition: transform 0.35s ease;
 }
 
 .catalogo-card {
-    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    overflow: hidden;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .catalogo-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    transform: translateY(-5px);
+    box-shadow: 0 0.9rem 1.7rem var(--cafe-sombra) !important;
+    border-color: var(--cafe-acento);
+}
+
+.catalogo-card:hover .catalogo-imagen {
+    transform: scale(1.05);
+}
+
+.catalogo-card .card-title {
+    color: var(--cafe-texto);
 }

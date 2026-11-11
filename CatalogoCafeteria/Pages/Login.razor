@@ -1,4 +1,5 @@
 ﻿@page "/login"
+@layout CatalogoCafeteria.Layout.LoginLayout
 @using CatalogoCafeteria.Models
 @using CatalogoCafeteria.Services
 @using Microsoft.JSInterop
@@ -11,52 +12,134 @@
 @inject IConfiguration Configuration
 @inject IJSRuntime JS
 
-<h3>Iniciar sesión</h3>
+<div class="login-envoltura">
 
-<EditForm Model="@login" OnValidSubmit="IniciarSesion">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
+    <!-- Panel de marca (izquierda en escritorio, arriba en móvil) -->
+    <aside class="login-marca cafe-gradiente-espresso">
+        <div class="login-marca-contenido">
+            <div class="login-marca-taza">
+                <div class="login-vapor" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <span class="login-marca-icono bi bi-cup-hot-fill" aria-hidden="true"></span>
+            </div>
 
-    <div class="mb-3">
-        <label class="form-label">Correo electrónico</label>
-        <InputText class="form-control"
-                   @bind-Value="login.Email" />
-        <ValidationMessage For="@(() => login.Email)" />
-    </div>
+            <h1 class="login-marca-titulo">Cafetería</h1>
+            <p class="login-marca-frase">Taza a taza, momentos que saben mejor.</p>
 
-    <div class="mb-3">
-        <label class="form-label">Contraseña</label>
-        <InputText class="form-control"
-                   type="password"
-                   @bind-Value="login.Password" />
-        <ValidationMessage For="@(() => login.Password)" />
-    </div>
+            <ul class="login-marca-puntos">
+                <li>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
+                    Catálogo siempre actualizado
+                </li>
+                <li>
+                    <i class="bi bi-wifi-off" aria-hidden="true"></i>
+                    Funciona sin conexión
+                </li>
+                <li>
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    Acceso seguro
+                </li>
+            </ul>
+        </div>
+    </aside>
 
-    <button class="btn btn-primary"
-            type="submit"
-            disabled="@procesando">
-        @(procesando ? "Iniciando sesión..." : "Iniciar sesión")
-    </button>
-</EditForm>
+    <!-- Panel del formulario -->
+    <section class="login-formulario">
+        <div class="login-caja">
+            <header class="login-caja-encabezado">
+                <h2 class="cafe-titulo">¡Bienvenido de nuevo!</h2>
+                <p class="login-caja-subtitulo">
+                    Inicia sesión para ver el catálogo de la cafetería.
+                </p>
+            </header>
 
-<div class="text-center my-3">
-    <span>O continúa con</span>
+            <EditForm Model="@login"
+                      OnValidSubmit="IniciarSesion"
+                      class="login-form">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label" for="login-correo">Correo electrónico</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-envelope" aria-hidden="true"></i>
+                        </span>
+                        <InputText id="login-correo"
+                                   class="form-control"
+                                   placeholder="tucorreo@ejemplo.com"
+                                   autocomplete="username"
+                                   @bind-Value="login.Email" />
+                    </div>
+                    <ValidationMessage For="@(() => login.Email)" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="login-contrasena">Contraseña</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                        </span>
+                        <InputText id="login-contrasena"
+                                   type="@(MostrandoPassword ? "text" : "password")"
+                                   class="form-control"
+                                   placeholder="Tu contraseña"
+                                   autocomplete="current-password"
+                                   @bind-Value="login.Password" />
+                        <button type="button"
+                                class="btn login-ver-password"
+                                title="@(MostrandoPassword ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                aria-label="Mostrar u ocultar contraseña"
+                                @onclick="() => MostrandoPassword = !MostrandoPassword">
+                            <i class="bi @(MostrandoPassword ? "bi-eye-slash-fill" : "bi-eye-fill")"
+                               aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="@(() => login.Password)" />
+                </div>
+
+                <button class="btn btn-primary w-100 login-boton-enviar"
+                        type="submit"
+                        disabled="@procesando">
+                    @if (procesando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"
+                              aria-hidden="true"></span>
+                        <span>Iniciando sesión...</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>
+                        <span>Iniciar sesión</span>
+                    }
+                </button>
+            </EditForm>
+
+            <div class="login-separador" role="separator">
+                <span>o continúa con</span>
+            </div>
+
+            <div class="login-google">
+                <div id="googleButton" class="d-inline-block"></div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-danger mt-4 mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    @mensaje
+                </div>
+            }
+        </div>
+    </section>
 </div>
-
-<div class="text-center">
-    <div id="googleButton" class="d-inline-block"></div>
-</div>
-
-@if (!string.IsNullOrWhiteSpace(mensaje))
-{
-    <div class="alert alert-danger mt-3">
-        @mensaje
-    </div>
-}
 
 @code {
     private LoginDto login = new();
     private bool procesando;
+    private bool MostrandoPassword;
     private string mensaje = string.Empty;
     private DotNetObjectReference<Login>? dotNetReference;
     private bool googleInicializado;
@@ -107,8 +190,16 @@
 
         try
         {
-            await AuthService.LoginAsync(login);
-            Navigation.NavigateTo("/");
+            var (exito, mensajeRespuesta) = await AuthService.LoginAsync(login);
+
+            if (exito)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                mensaje = mensajeRespuesta;
+            }
         }
         catch (Exception)
         {
@@ -131,13 +222,17 @@
 
         try
         {
-            await AuthService.LoginConGoogleAsync(credential);
-            Navigation.NavigateTo("/");
-        }
-        catch (Exception)
-        {
-            mensaje = "No se pudo iniciar sesión con Google.";
-            StateHasChanged();
+            var (exito, mensajeRespuesta) = await AuthService.LoginConGoogleAsync(credential);
+
+            if (exito)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                mensaje = mensajeRespuesta;
+                StateHasChanged();
+            }
         }
         finally
         {

@@ -9,20 +9,32 @@
 
                 <NotAuthorized>
 
-                    <h3>Acceso no autorizado</h3>
+                    <div class="cafe-estado">
+                        <div class="cafe-estado-icono">
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                        </div>
 
-                    <p>
-                        Debes iniciar sesión o no tienes permisos
-                        para acceder a esta página.
-                    </p>
+                        <h1 class="h4 cafe-titulo mb-2">Acceso no autorizado</h1>
 
-                    <a href="/login">Iniciar sesión</a>
+                        <p class="text-muted mb-4">
+                            Debes iniciar sesión o no tienes permisos
+                            para acceder a esta página.
+                        </p>
+
+                        <a href="/login" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>
+                            Iniciar sesión
+                        </a>
+                    </div>
 
                 </NotAuthorized>
 
                 <Authorizing>
 
-                    <p>Verificando sesión...</p>
+                    <div class="d-flex align-items-center gap-2 text-muted py-5" role="status">
+                        <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
+                        <span>Verificando sesión...</span>
+                    </div>
 
                 </Authorizing>
 
@@ -34,11 +46,22 @@
 
             <LayoutView Layout="@typeof(CatalogoCafeteria.Layout.MainLayout)">
 
-                <h3>Página no encontrada</h3>
+                <div class="cafe-estado">
+                    <div class="cafe-estado-icono">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                    </div>
 
-                <p>
-                    La página solicitada no existe.
-                </p>
+                    <h1 class="h4 cafe-titulo mb-2">Página no encontrada</h1>
+
+                    <p class="text-muted mb-4">
+                        La página solicitada no existe o fue retirada.
+                    </p>
+
+                    <a href="" class="btn btn-outline-primary">
+                        <i class="bi bi-house-door me-2" aria-hidden="true"></i>
+                        Volver al inicio
+                    </a>
+                </div>
 
             </LayoutView>
 

@@ -1,0 +1,24 @@
+/* Layout de pantalla completa para el login (sin sidebar) */
+
+.login-layout {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--cafe-fondo);
+}
+
+/* El toggle flota sobre el panel espresso de la marca.
+   En escritorio el panel ocupa 45% (máx. 560px); en móvil todo el ancho. */
+.login-layout-toggle {
+    position: absolute;
+    top: 1rem;
+    z-index: 20;
+    left: calc(100% - 3.5rem);
+}
+
+@media (min-width: 992px) {
+    .login-layout-toggle {
+        left: calc(min(45%, 560px) - 3.5rem);
+    }
+}

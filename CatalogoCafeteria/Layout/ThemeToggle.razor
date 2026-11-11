@@ -1,0 +1,25 @@
+@using CatalogoCafeteria.Services
+@inject ThemeService Tema
+
+<button type="button"
+        class="tema-boton @(VarianteEspresso ? "tema-boton-espresso" : null)"
+        title="@(Tema.EsOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro")"
+        aria-label="Cambiar tema"
+        @onclick="AlternarAsync">
+    <i class="bi @(Tema.EsOscuro ? "bi-sun-fill" : "bi-moon-stars-fill")"
+       aria-hidden="true"></i>
+</button>
+
+@code {
+    /// <summary>
+    /// Usa la variante pensada para superficies espresso oscuras
+    /// (sidebar, panel de marca del login).
+    /// </summary>
+    [Parameter]
+    public bool VarianteEspresso { get; set; }
+
+    private async Task AlternarAsync()
+    {
+        await Tema.AlternarTemaAsync();
+    }
+}

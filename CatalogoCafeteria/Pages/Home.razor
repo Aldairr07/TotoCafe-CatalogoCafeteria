@@ -1,18 +1,60 @@
 ﻿@page "/"
-@attribute [Authorize]
+@using System.Security.Claims
 
 <PageTitle>Bienvenida</PageTitle>
 
-<div class="container py-5">
-    <div class="card shadow-sm">
-        <div class="card-body text-center">
-            <h1 class="display-5">¡Bienvenido a Catálogo Cafetería!</h1>
-            <p class="lead mt-3">
-                Has iniciado sesión correctamente.
-            </p>
-            <p class="text-muted">
-                Desde aquí podrás consultar el catálogo y las opciones disponibles.
-            </p>
+<div class="cafe-hero home-hero">
+    <div class="home-hero-contenido">
+
+        <span class="home-hero-icono bi bi-cup-hot-fill" aria-hidden="true"></span>
+
+        <AuthorizeView>
+            <Authorized Context="authState">
+
+                <h1 class="display-5 cafe-titulo mb-3">
+                    ¡Bienvenido de nuevo!
+                </h1>
+
+                <p class="lead home-hero-texto">
+                    Has iniciado sesión como
+                    <strong>@(authState.User.FindFirst(ClaimTypes.Email)?.Value ?? "usuario")</strong>.
+                    Explora los cafés y platillos que la cafetería
+                    prepara para ti hoy.
+                </p>
+
+            </Authorized>
+
+            <NotAuthorized>
+
+                <h1 class="display-5 cafe-titulo mb-3">
+                    ¡Bienvenido a Catálogo Cafetería!
+                </h1>
+
+                <p class="lead home-hero-texto">
+                    Descubre los cafés y platillos que la cafetería
+                    prepara para ti hoy. Explora el catálogo libremente,
+                    <strong>sin necesidad de una cuenta</strong>.
+                </p>
+
+            </NotAuthorized>
+        </AuthorizeView>
+
+        <div class="home-hero-botones">
+            <a class="btn btn-primary btn-lg home-hero-boton"
+               href="catalogo">
+                <i class="bi bi-cup-hot me-2" aria-hidden="true"></i>
+                Ver el catálogo
+            </a>
+
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a class="btn btn-outline-primary btn-lg home-hero-boton"
+                       href="login">
+                        <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>
+                        Iniciar sesión
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
     </div>
 </div>

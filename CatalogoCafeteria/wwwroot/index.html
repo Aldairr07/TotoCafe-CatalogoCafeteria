@@ -1,15 +1,35 @@
-
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="light">
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CatalogoCafeteria</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Catálogo Cafetería</title>
     <base href="/" />
 
+    <meta name="theme-color" content="#FAF6F0" />
+
+    <!-- Tema guardado: se aplica antes de que cargue cualquier estilo
+         para evitar el destello blanco al abrir la app (modo oscuro). -->
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('cafe-theme') === 'oscuro') {
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) {
+                        meta.setAttribute('content', '#1C1310');
+                    }
+                }
+            } catch (e) { /* sin acceso a localStorage: tema claro */ }
+        })();
+    </script>
+
     <link rel="preload" id="webassembly" />
+    <link rel="preload" href="fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/fraunces-latin-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="lib/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="CatalogoCafeteria.styles.css" rel="stylesheet" />
@@ -21,6 +41,7 @@
 
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="js/googleAuth.js"></script>
+    <script src="js/tema.js"></script>
 </head>
 
 <body>
@@ -33,8 +54,8 @@
     </div>
 
     <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="." class="reload">Reload</a>
+        Ocurrió un error inesperado.
+        <a href="." class="reload">Recargar</a>
         <span class="dismiss">🗙</span>
     </div>
 

@@ -1,0 +1,56 @@
+/* Hero de bienvenida cafetero */
+
+.home-hero {
+    border: 1px solid var(--cafe-borde);
+    border-radius: 1.35rem;
+    padding: 4rem 1.5rem;
+    margin: 0 auto;
+}
+
+.home-hero-contenido {
+    max-width: 560px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.home-hero-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.8rem;
+    height: 4.8rem;
+    font-size: 2.2rem;
+    margin-bottom: 1.4rem;
+    color: #FFF9F0;
+    background: linear-gradient(135deg, var(--cafe-acento), var(--cafe-primario));
+    border-radius: 1.5rem;
+    box-shadow: 0 14px 30px var(--cafe-sombra);
+}
+
+.home-hero-contenido h1 {
+    color: var(--cafe-texto);
+}
+
+.home-hero-texto {
+    color: var(--cafe-texto-suave);
+    margin-bottom: 1.9rem;
+}
+
+.home-hero-botones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.home-hero-boton {
+    border-radius: 0.8rem;
+    padding: 0.7rem 1.7rem;
+}
+
+@media (max-width: 575.98px) {
+    .home-hero {
+        padding: 2.6rem 1.25rem;
+        border-radius: 1.1rem;
+    }
+}

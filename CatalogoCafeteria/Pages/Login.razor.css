@@ -1,0 +1,292 @@
+/* Login de pantalla completa dividida: marca (espresso) + formulario */
+
+.login-envoltura {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ---------- Panel de marca ---------- */
+
+.login-marca {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45%;
+    max-width: 560px;
+    padding: 3.5rem 3rem;
+}
+
+.login-marca::after {
+    /* Borde caramelado que separa ambos paneles */
+    content: "";
+    position: absolute;
+    inset: 0;
+    right: 0;
+    width: 3px;
+    background: linear-gradient(180deg, transparent, rgba(212, 163, 115, 0.6), transparent);
+}
+
+.login-marca-contenido {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    max-width: 320px;
+}
+
+.login-marca-taza {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 1.4rem;
+}
+
+.login-marca-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    font-size: 2.6rem;
+    color: #2A1A10;
+    background: linear-gradient(135deg, #E0B584, #B5793F);
+    border-radius: 1.7rem;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.4);
+}
+
+/* Vapor de la taza */
+.login-vapor {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(100% + 4px);
+    display: flex;
+    gap: 13px;
+}
+
+.login-vapor span {
+    width: 9px;
+    height: 52px;
+    border-radius: 50px;
+    background: rgba(243, 233, 220, 0.16);
+    filter: blur(5px);
+    animation: login-vapor-subir 3.2s ease-in-out infinite;
+}
+
+.login-vapor span:nth-child(2) {
+    height: 66px;
+    animation-delay: 1.05s;
+}
+
+.login-vapor span:nth-child(3) {
+    height: 46px;
+    animation-delay: 2.1s;
+}
+
+@keyframes login-vapor-subir {
+    0% {
+        transform: translateY(10px) scaleX(1);
+        opacity: 0;
+    }
+
+    35% {
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: translateY(-34px) scaleX(1.7);
+        opacity: 0;
+    }
+}
+
+.login-marca-titulo {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 2.15rem;
+    letter-spacing: -0.01em;
+    color: #F3E9DC;
+    margin-bottom: 0.4rem;
+}
+
+.login-marca-frase {
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #D9B48F;
+    margin-bottom: 0;
+}
+
+.login-marca-puntos {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 1.9rem 0 0;
+    padding: 0;
+    text-align: left;
+    font-size: 0.92rem;
+    color: rgba(243, 233, 220, 0.85);
+}
+
+.login-marca-puntos i {
+    color: #D4A373;
+    margin-right: 0.55rem;
+}
+
+/* ---------- Panel del formulario ---------- */
+
+.login-formulario {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.75rem 1.5rem;
+}
+
+.login-caja {
+    width: 100%;
+    max-width: 430px;
+    padding: 2.4rem 2.1rem;
+    background: var(--cafe-superficie);
+    border: 1px solid var(--cafe-borde);
+    border-radius: 1.35rem;
+    box-shadow: 0 20px 44px var(--cafe-sombra-suave);
+}
+
+.login-caja-encabezado {
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.login-caja-encabezado h2 {
+    font-size: 1.65rem;
+    margin-bottom: 0.35rem;
+    color: var(--cafe-texto);
+}
+
+.login-caja-subtitulo {
+    color: var(--cafe-texto-suave);
+    margin-bottom: 0;
+    font-size: 0.95rem;
+}
+
+.login-form .form-label {
+    font-size: 0.875rem;
+}
+
+/* Botón para ver/ocultar la contraseña dentro del input-group */
+::deep .login-ver-password {
+    --bs-btn-color: var(--cafe-texto-suave);
+    --bs-btn-border-color: var(--cafe-borde-campo);
+    --bs-btn-hover-color: var(--cafe-primario);
+    --bs-btn-hover-bg: var(--cafe-acento-suave);
+    --bs-btn-hover-border-color: var(--cafe-acento);
+    --bs-btn-active-color: var(--cafe-primario);
+    --bs-btn-active-bg: var(--cafe-acento-suave);
+    --bs-btn-active-border-color: var(--cafe-acento);
+    --bs-btn-focus-shadow-rgb: 198, 139, 78;
+    background: var(--cafe-superficie);
+    border-radius: 0 0.65rem 0.65rem 0;
+}
+
+.login-boton-enviar {
+    padding: 0.72rem 1rem;
+    font-size: 1rem;
+    border-radius: 0.75rem;
+}
+
+/* Separador con líneas: "o continúa con" */
+.login-separador {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 1.5rem 0 1.1rem;
+    color: var(--cafe-texto-suave);
+    font-size: 0.85rem;
+}
+
+.login-separador::before,
+.login-separador::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--cafe-borde);
+}
+
+.login-google {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+}
+
+.login-google > div {
+    max-width: 100%;
+}
+
+/* ---------- Responsive: se apila en pantallas menores ---------- */
+
+@media (max-width: 991.98px) {
+    .login-envoltura {
+        flex-direction: column;
+    }
+
+    .login-marca {
+        width: 100%;
+        max-width: none;
+        padding: 2.4rem 1.5rem 2rem;
+    }
+
+    .login-marca::after {
+        /* La línea caramelada pasa a separar del formulario abajo */
+        width: 100%;
+        height: 3px;
+        inset: auto 0 0 0;
+        background: linear-gradient(90deg, transparent, rgba(212, 163, 115, 0.6), transparent);
+    }
+
+    .login-marca-contenido {
+        max-width: 420px;
+    }
+
+    .login-marca-titulo {
+        font-size: 1.7rem;
+    }
+
+    .login-marca-frase {
+        font-size: 0.98rem;
+    }
+
+    .login-marca-puntos {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem 1.4rem;
+        margin-top: 1.4rem;
+    }
+
+    .login-formulario {
+        padding: 2rem 1.25rem 2.75rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .login-marca {
+        padding: 2rem 1.25rem 1.7rem;
+    }
+
+    .login-marca-icono {
+        width: 4.4rem;
+        height: 4.4rem;
+        font-size: 2.1rem;
+        border-radius: 1.4rem;
+    }
+
+    .login-marca-puntos {
+        display: none;
+    }
+
+    .login-caja {
+        padding: 1.7rem 1.4rem;
+        border-radius: 1.1rem;
+    }
+}

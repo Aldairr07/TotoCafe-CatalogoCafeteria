@@ -3,76 +3,47 @@
 <PageTitle>@(Producto?.Nombre ?? "Detalle del producto")</PageTitle>
 
 <div class="mb-3">
-
-    <a href="/catalogo"
-       class="btn btn-sm btn-outline-secondary">
-
+    <a href="/catalogo" class="btn btn-sm btn-outline-secondary">
         &larr; Volver al catálogo
-
     </a>
-
 </div>
 
 @if (Cargando)
 {
-    <div class="d-flex align-items-center gap-2 text-muted"
-         role="status">
-
-        <div class="spinner-border spinner-border-sm"
-             aria-hidden="true">
-        </div>
-
+    <div class="d-flex align-items-center gap-2 text-muted" role="status">
+        <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
         <span>Cargando producto...</span>
-
     </div>
 }
 else if (!string.IsNullOrWhiteSpace(MensajeError))
 {
-    <div class="alert alert-danger"
-         role="alert">
-
+    <div class="alert alert-danger" role="alert">
         <p class="mb-3">
             @MensajeError
         </p>
-
         <button type="button"
                 class="btn btn-sm btn-outline-danger"
                 @onclick="CargarProducto">
-
             Reintentar
-
         </button>
-
     </div>
 }
 else if (ProductoNoDisponible)
 {
-    <div class="alert alert-warning"
-         role="alert">
-
-        <h2 class="h5">
-            Producto no disponible
-        </h2>
-
+    <div class="alert alert-warning" role="alert">
+        <h2 class="h5 cafe-titulo">Producto no disponible</h2>
         <p class="mb-3">
             El producto solicitado no existe o actualmente no está disponible.
         </p>
-
-        <a href="/catalogo"
-           class="btn btn-primary">
-
+        <a href="/catalogo" class="btn btn-primary">
             Regresar al catálogo
-
         </a>
-
     </div>
 }
 else if (Producto is not null)
 {
     <div class="row g-4 align-items-start">
-
         <div class="col-12 col-lg-5">
-
             @if (!string.IsNullOrWhiteSpace(Producto.ImagenUrl))
             {
                 <img src="@Producto.ImagenUrl"
@@ -82,46 +53,31 @@ else if (Producto is not null)
             else
             {
                 <div class="detalle-imagen-placeholder d-flex align-items-center justify-content-center rounded">
-
-                    <span class="text-muted">
-                        Sin imagen
-                    </span>
-
+                    <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                    <span class="visually-hidden">Sin imagen</span>
                 </div>
             }
-
         </div>
 
         <div class="col-12 col-lg-7">
-
             @if (Producto.Categoria is not null)
             {
-                <span class="badge text-bg-secondary mb-2">
-
+                <span class="badge-categoria mb-2">
                     @Producto.Categoria.Nombre
-
                 </span>
             }
 
-            <h1 class="h3">
-                @Producto.Nombre
-            </h1>
+            <h1 class="h3 cafe-titulo">@Producto.Nombre</h1>
 
             <p class="fs-4 fw-semibold text-primary">
-
                 @FormatearPrecio(Producto.Precio)
-
             </p>
 
             <p class="text-muted">
-
                 @(string.IsNullOrWhiteSpace(Producto.Descripcion)
                     ? "Sin descripción disponible."
                     : Producto.Descripcion)
-
             </p>
-
         </div>
-
     </div>
 }
