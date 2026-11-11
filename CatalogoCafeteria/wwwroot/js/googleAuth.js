@@ -2,10 +2,15 @@ window.googleAuth = {
     estado: {
         clientId: null,
         dotNetReference: null,
+        inicializadoGsi: false,
         escuchandoTema: false
     },
 
     renderButton: function (clientId, dotNetReference) {
+        if (this.estado.clientId !== clientId) {
+            this.estado.inicializadoGsi = false;
+        }
+
         this.estado.clientId = clientId;
         this.estado.dotNetReference = dotNetReference;
 
@@ -28,32 +33,35 @@ window.googleAuth = {
         var self = this;
 
         function render() {
+            var button = document.getElementById("googleButton");
+
+            if (!button) {
+                return;
+            }
+
             if (!window.google?.accounts?.id) {
                 setTimeout(render, 200);
                 return;
             }
 
-            var button = document.getElementById("googleButton");
+            if (!self.estado.inicializadoGsi) {
+                window.google.accounts.id.initialize({
+                    client_id: self.estado.clientId,
 
-            if (!button) {
-                console.error("No se encontró el contenedor googleButton.");
-                return;
-            }
-
-            window.google.accounts.id.initialize({
-                client_id: self.estado.clientId,
-
-                callback: function (response) {
-                    if (response && response.credential) {
-                        self.estado.dotNetReference.invokeMethodAsync(
-                            "GoogleLoginCallback",
-                            response.credential
-                        ).catch(function (error) {
-                            console.error("Error al iniciar sesión con Google:", error);
-                        });
+                    callback: function (response) {
+                        if (response && response.credential && self.estado.dotNetReference) {
+                            self.estado.dotNetReference.invokeMethodAsync(
+                                "GoogleLoginCallback",
+                                response.credential
+                            ).catch(function (error) {
+                                console.error("Error al iniciar sesión con Google:", error);
+                            });
+                        }
                     }
-                }
-            });
+                });
+
+                self.estado.inicializadoGsi = true;
+            }
 
             button.innerHTML = "";
 
@@ -62,7 +70,8 @@ window.googleAuth = {
                 .getAttribute('data-bs-theme') === 'dark';
 
             // Ancho adaptable al contenedor (con límites razonables).
-            var ancho = Math.max(200, Math.min(320, button.parentElement.clientWidth || 300));
+            var anchoContenedor = button.parentElement ? button.parentElement.clientWidth : 300;
+            var ancho = Math.round(Math.max(200, Math.min(320, anchoContenedor || 300)));
 
             window.google.accounts.id.renderButton(button, {
                 theme: temaOscuro ? 'filled_black' : 'outline',

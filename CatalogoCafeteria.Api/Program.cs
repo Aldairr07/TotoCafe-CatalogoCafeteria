@@ -179,5 +179,3 @@ await IdentitySeeder.SeedAsync(
 await CatalogoSeeder.SeedAsync(app.Services);
 
 app.Run();
-
-app.Run();

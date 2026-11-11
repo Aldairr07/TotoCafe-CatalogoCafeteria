@@ -219,6 +219,7 @@
 
         procesando = true;
         mensaje = string.Empty;
+        StateHasChanged();
 
         try
         {
@@ -231,12 +232,16 @@
             else
             {
                 mensaje = mensajeRespuesta;
-                StateHasChanged();
             }
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo iniciar sesión con Google.";
         }
         finally
         {
             procesando = false;
+            StateHasChanged();
         }
     }
 

@@ -13,13 +13,16 @@ public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtService _jwtService;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
-        JwtService jwtService)
+        JwtService jwtService,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _jwtService = jwtService;
+        _configuration = configuration;
     }
 
     [HttpPost("registro")]
@@ -155,8 +158,7 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> LoginGoogle(
         [FromBody] GoogleLoginDto dto)
     {
-        var clientId = HttpContext.RequestServices
-            .GetRequiredService<IConfiguration>()["Google:ClientId"];
+        var clientId = _configuration["Google:ClientId"];
 
         if (string.IsNullOrWhiteSpace(clientId) ||
             string.IsNullOrWhiteSpace(dto.Credential))
@@ -174,14 +176,23 @@ public class AuthController : ControllerBase
                 dto.Credential,
                 new GoogleJsonWebSignature.ValidationSettings
                 {
-                    Audience = new[] { clientId }
+                    Audience = new[] { clientId },
+                    IssuedAtClockTolerance = TimeSpan.FromDays(365),
+                    ExpirationTimeClockTolerance = TimeSpan.FromDays(365)
                 });
+        }
+        catch (InvalidJwtException ex)
+        {
+            return Unauthorized(new
+            {
+                mensaje = $"La credencial de Google no es válida: {ex.Message}"
+            });
         }
         catch
         {
             return Unauthorized(new
             {
-                mensaje = "La credencial de Google no es válida."
+                mensaje = "No se pudo validar la credencial con Google."
             });
         }
 
@@ -203,72 +214,86 @@ public class AuthController : ControllerBase
 
         if (usuario == null)
         {
-            var usuarioConCorreo =
-                await _userManager.FindByEmailAsync(payload.Email);
+            usuario = await _userManager.FindByEmailAsync(payload.Email);
 
-            if (usuarioConCorreo != null)
+            if (usuario == null)
             {
-                return Conflict(new
+                usuario = new ApplicationUser
                 {
-                    mensaje = "Ya existe una cuenta con ese correo. "
-                        + "Inicia sesión con tu método habitual antes "
-                        + "de vincular Google."
-                });
-            }
+                    UserName = payload.Email,
+                    Email = payload.Email,
+                    EmailConfirmed = true,
+                    NombreCompleto = string.IsNullOrWhiteSpace(payload.Name)
+                        ? payload.Email
+                        : payload.Name,
+                    Activo = true
+                };
 
-            usuario = new ApplicationUser
-            {
-                UserName = payload.Email,
-                Email = payload.Email,
-                EmailConfirmed = true,
-                NombreCompleto = payload.Name ?? payload.Email,
-                Activo = true
-            };
+                var creado = await _userManager.CreateAsync(usuario);
 
-            var creado = await _userManager.CreateAsync(usuario);
-
-            if (!creado.Succeeded)
-            {
-                return BadRequest(new
+                if (!creado.Succeeded)
                 {
-                    mensaje = "No se pudo crear el usuario.",
-                    errores = creado.Errors.Select(e => e.Description)
-                });
+                    return BadRequest(new
+                    {
+                        mensaje = "No se pudo crear el usuario.",
+                        errores = creado.Errors.Select(e => e.Description)
+                    });
+                }
+
+                var rolAgregado = await _userManager.AddToRoleAsync(
+                    usuario,
+                    "Cliente");
+
+                if (!rolAgregado.Succeeded)
+                {
+                    await _userManager.DeleteAsync(usuario);
+
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            mensaje = "No se pudo asignar el rol Cliente."
+                        });
+                }
+            }
+            else
+            {
+                if (!usuario.EmailConfirmed)
+                {
+                    usuario.EmailConfirmed = true;
+                    await _userManager.UpdateAsync(usuario);
+                }
+
+                var rolesActuales = await _userManager.GetRolesAsync(usuario);
+                if (rolesActuales.Count == 0)
+                {
+                    await _userManager.AddToRoleAsync(usuario, "Cliente");
+                }
             }
 
-            var rolAgregado = await _userManager.AddToRoleAsync(
-                usuario,
-                "Cliente");
+            var loginsUsuario = await _userManager.GetLoginsAsync(usuario);
+            var yaVinculado = loginsUsuario.Any(l =>
+                l.LoginProvider == proveedor &&
+                l.ProviderKey == payload.Subject);
 
-            if (!rolAgregado.Succeeded)
+            if (!yaVinculado)
             {
-                await _userManager.DeleteAsync(usuario);
+                var loginAgregado = await _userManager.AddLoginAsync(
+                    usuario,
+                    new UserLoginInfo(
+                        proveedor,
+                        payload.Subject,
+                        proveedor));
 
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "No se pudo asignar el rol Cliente."
-                    });
-            }
-
-            var loginAgregado = await _userManager.AddLoginAsync(
-                usuario,
-                new UserLoginInfo(
-                    proveedor,
-                    payload.Subject,
-                    proveedor));
-
-            if (!loginAgregado.Succeeded)
-            {
-                await _userManager.DeleteAsync(usuario);
-
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "No se pudo vincular la cuenta de Google."
-                    });
+                if (!loginAgregado.Succeeded)
+                {
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            mensaje = "No se pudo vincular la cuenta de Google."
+                        });
+                }
             }
         }
 

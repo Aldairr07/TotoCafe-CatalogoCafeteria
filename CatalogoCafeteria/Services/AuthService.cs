@@ -1,7 +1,10 @@
 ﻿
 using CatalogoCafeteria.Authentication;
 using CatalogoCafeteria.Models;
+using CatalogoCafeteria.Shared.DTOs;
 using System.Net.Http.Json;
+using LoginDto = CatalogoCafeteria.Models.LoginDto;
+using LoginResponseDto = CatalogoCafeteria.Models.LoginResponseDto;
 
 namespace CatalogoCafeteria.Services;
 
@@ -65,20 +68,32 @@ public class AuthService
                 "No se recibió la credencial de Google.");
         }
 
-        var response = await _httpClient.PostAsJsonAsync(
-            "api/Auth/google",
-            new { Credential = credential });
+        HttpResponseMessage response;
 
-        if (!response.IsSuccessStatusCode)
+        try
+        {
+            response = await _httpClient.PostAsJsonAsync(
+                "api/Auth/google",
+                new GoogleLoginDto { Credential = credential });
+        }
+        catch (Exception)
         {
             return (
                 false,
-                "No se pudo iniciar sesión con Google. "
-                + "Verifica tu cuenta y la configuración del servidor.");
+                "No se pudo conectar con el servidor de autenticación.");
         }
 
         var resultado = await response.Content
             .ReadFromJsonAsync<LoginResponseDto>();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var mensajeError = !string.IsNullOrWhiteSpace(resultado?.Mensaje)
+                ? resultado.Mensaje
+                : "No se pudo iniciar sesión con Google. Verifica tu cuenta y la configuración del servidor.";
+
+            return (false, mensajeError);
+        }
 
         if (resultado == null ||
             string.IsNullOrWhiteSpace(resultado.Token))
