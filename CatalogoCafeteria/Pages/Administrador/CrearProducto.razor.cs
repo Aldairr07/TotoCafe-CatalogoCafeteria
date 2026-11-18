@@ -9,6 +9,15 @@ namespace CatalogoCafeteria.Pages.Administrador
         [Inject]
         protected ProductoApiService ProductoService { get; set; } = default!;
 
+        [Inject]
+        protected CategoriaApiService CategoriaService { get; set; } = default!;
+
+        protected List<CategoriaDto> Categorias { get; set; } = new();
+
+        protected bool CargandoCategorias { get; set; }
+
+        protected string? MensajeCategorias { get; set; }
+
         [Parameter]
         public int? IdProducto { get; set; }
 
@@ -40,6 +49,38 @@ namespace CatalogoCafeteria.Pages.Administrador
         protected bool CargandoProducto { get; set; }
 
         private int? _ultimoIdCargado;
+
+        protected override async Task OnInitializedAsync()
+        {
+            await CargarCategoriasAsync();
+        }
+
+        private async Task CargarCategoriasAsync()
+        {
+            CargandoCategorias = true;
+            MensajeCategorias = null;
+
+            try
+            {
+                var resultado = await CategoriaService.ObtenerCategoriasAdminAsync();
+
+                if (resultado.Exito)
+                {
+                    Categorias = resultado.Categorias
+                        .OrderBy(c => c.Orden)
+                        .ThenBy(c => c.Nombre)
+                        .ToList();
+                }
+                else
+                {
+                    MensajeCategorias = resultado.Mensaje;
+                }
+            }
+            finally
+            {
+                CargandoCategorias = false;
+            }
+        }
 
         protected override async Task OnParametersSetAsync()
         {

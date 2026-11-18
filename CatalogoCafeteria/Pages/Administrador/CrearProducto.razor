@@ -60,9 +60,37 @@
                         </div>
 
                         <div class="col-12 col-sm-6 col-md-3">
-                            <label class="form-label fw-semibold">ID de categoría</label>
-                            <InputNumber class="form-control"
-                                         @bind-Value="Producto.IdCategoria" />
+                            <label class="form-label fw-semibold">Categoría</label>
+                            <InputSelect class="form-select"
+                                         disabled="@(CargandoCategorias || !Categorias.Any())"
+                                         @bind-Value="Producto.IdCategoria">
+                                <option value="0">-- Selecciona una categoría --</option>
+                                @foreach (var categoria in Categorias)
+                                {
+                                    <option value="@categoria.IdCategoria"
+                                            disabled="@(!categoria.Activo && categoria.IdCategoria != Producto.IdCategoria)">
+                                        @categoria.Nombre@(categoria.Activo ? string.Empty : " (inactiva)")
+                                    </option>
+                                }
+                            </InputSelect>
+
+                            @if (CargandoCategorias)
+                            {
+                                <div class="form-text">Cargando categorías...</div>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(MensajeCategorias))
+                            {
+                                <div class="small text-danger mt-1">@MensajeCategorias</div>
+                            }
+                            else if (!Categorias.Any(c => c.Activo))
+                            {
+                                <div class="form-text text-warning">
+                                    No hay categorías activas.
+                                    <a href="/admin/categorias">Registra una categoría</a>
+                                    antes de crear productos.
+                                </div>
+                            }
+
                             <ValidationMessage For="@(() => Producto.IdCategoria)" />
                         </div>
 

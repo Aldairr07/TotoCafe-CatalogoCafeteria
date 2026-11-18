@@ -1,0 +1,357 @@
+@page "/admin/categorias"
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Gestión de Categorías - Administración</PageTitle>
+
+<div class="container-fluid py-3 categorias-admin-contenedor">
+    <!-- Encabezado responsivo -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Gestión Administrativa de Categorías</h2>
+            <p class="text-muted mb-0">
+                Consulta, registra, edita y aplica baja lógica a las categorías del catálogo.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/admin" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+                Volver al panel
+            </a>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    disabled="@Cargando"
+                    @onclick="CargarCategoriasAsync">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+                @(Cargando ? "Actualizando..." : "Actualizar listado")
+            </button>
+
+            <button type="button"
+                    class="btn btn-success"
+                    @onclick="AbrirFormularioNuevo">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                Registrar categoría
+            </button>
+        </div>
+    </div>
+
+    <!-- Mensajes de éxito y error -->
+    @if (!string.IsNullOrWhiteSpace(MensajeAlerta))
+    {
+        <div class="alert @(OperacionExitosa ? "alert-success" : "alert-danger") alert-dismissible fade show shadow-sm mb-4"
+             role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi @(OperacionExitosa ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill")"
+                   aria-hidden="true"></i>
+                <div>
+                    <strong>@(OperacionExitosa ? "¡Éxito!" : "Atención:")</strong> @MensajeAlerta
+                </div>
+            </div>
+            <button type="button"
+                    class="btn-close"
+                    aria-label="Cerrar"
+                    @onclick="LimpiarAlerta"></button>
+        </div>
+    }
+
+    <!-- Formulario de registro / edición -->
+    @if (MostrarFormulario)
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0">
+                    @(EsModoEdicion
+                        ? $"Editar categoría #{IdCategoriaEnEdicion}"
+                        : "Registrar nueva categoría")
+                </h5>
+
+                @if (EsModoEdicion && CategoriaEnEdicion != null)
+                {
+                    <span class="badge @(CategoriaEnEdicion.Activo ? "bg-success" : "bg-danger")">
+                        @(CategoriaEnEdicion.Activo ? "Activa" : "Inactiva")
+                    </span>
+                }
+            </div>
+
+            <div class="card-body">
+                <EditForm Model="@CategoriaForm" OnValidSubmit="GuardarCategoriaAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger mb-3" />
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Nombre de la categoría</label>
+                            <InputText class="form-control"
+                                       maxlength="100"
+                                       placeholder="Ej. Bebidas calientes"
+                                       @bind-Value="CategoriaForm.Nombre" />
+                            <ValidationMessage For="@(() => CategoriaForm.Nombre)" />
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label fw-semibold">Orden</label>
+                            <InputNumber class="form-control"
+                                         min="0"
+                                         max="9999"
+                                         @bind-Value="CategoriaForm.Orden" />
+                            <div class="form-text">Menor número aparece primero.</div>
+                            <ValidationMessage For="@(() => CategoriaForm.Orden)" />
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label fw-semibold">Estado</label>
+                            <div class="form-control bg-body-tertiary d-flex align-items-center categorias-admin-estado">
+                                @if (EsModoEdicion)
+                                {
+                                    <span class="badge @(CategoriaForm.Activo ? "bg-success" : "bg-danger")">
+                                        @(CategoriaForm.Activo ? "Activa" : "Inactiva")
+                                    </span>
+                                    <span class="small text-muted ms-2">No editable</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Activa</span>
+                                    <span class="small text-muted ms-2">Al registrar</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Descripción</label>
+                            <InputTextArea class="form-control"
+                                           rows="2"
+                                           maxlength="200"
+                                           placeholder="Descripción breve de la categoría..."
+                                           @bind-Value="CategoriaForm.Descripcion" />
+                            <div class="form-text">Opcional. Máximo 200 caracteres.</div>
+                            <ValidationMessage For="@(() => CategoriaForm.Descripcion)" />
+                        </div>
+                    </div>
+
+                    @if (EsModoEdicion)
+                    {
+                        <div class="alert alert-info small mt-3 mb-0" role="note">
+                            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                            La reactivación de categorías no está disponible. Una categoría desactivada
+                            puede editarse, pero permanecerá inactiva.
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@Guardando">
+                            @if (Guardando)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                <span>@(EsModoEdicion ? "Guardando cambios..." : "Registrando...")</span>
+                            }
+                            else
+                            {
+                                <i class="bi @(EsModoEdicion ? "bi-check2-circle" : "bi-plus-lg") me-1" aria-hidden="true"></i>
+                                <span>@(EsModoEdicion ? "Guardar cambios" : "Registrar categoría")</span>
+                            }
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                disabled="@Guardando"
+                                @onclick="CerrarFormulario">
+                            Cancelar
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    <!-- Resumen y filtros responsivos -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-5">
+                    <label class="form-label small text-muted mb-1">Buscar por nombre o descripción</label>
+                    <input type="text"
+                           class="form-control"
+                           placeholder="Escribe para filtrar categorías..."
+                           @bind="TextoBusqueda"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4">
+                    <label class="form-label small text-muted mb-1">Estado de la categoría</label>
+                    <select class="form-select" @bind="FiltroEstado">
+                        <option value="todos">Todas (@Categorias.Count)</option>
+                        <option value="activas">Solo Activas (@Categorias.Count(c => c.Activo))</option>
+                        <option value="inactivas">Solo Inactivas (@Categorias.Count(c => !c.Activo))</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex justify-content-md-end align-items-end">
+                    <div class="d-flex gap-2 flex-wrap mt-2 mt-sm-4">
+                        <span class="badge bg-primary fs-6">Total: @Categorias.Count</span>
+                        <span class="badge bg-success fs-6">Activas: @Categorias.Count(c => c.Activo)</span>
+                        <span class="badge bg-secondary fs-6">Inactivas: @Categorias.Count(c => !c.Activo)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Listado de categorías -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            @if (Cargando)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando categorías...</span>
+                    </div>
+                    <p class="mt-2 mb-0 text-muted">Cargando categorías del catálogo...</p>
+                </div>
+            }
+            else if (!CategoriasFiltradas.Any())
+            {
+                <div class="text-center py-5 px-3">
+                    <i class="bi bi-tags fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                    <h5 class="text-muted">No se encontraron categorías</h5>
+                    <p class="text-muted mb-3">
+                        No hay categorías que coincidan con el criterio actual o aún no se han registrado categorías.
+                    </p>
+                    <button type="button"
+                            class="btn btn-primary"
+                            @onclick="AbrirFormularioNuevo">
+                        Registrar primera categoría
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3 text-center" style="width: 90px;">Orden</th>
+                                <th style="width: 90px;">ID</th>
+                                <th>Categoría</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-end pe-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var categoria in CategoriasFiltradas)
+                            {
+                                <tr class="@(!categoria.Activo ? "table-secondary text-muted" : "")">
+                                    <td class="ps-3 text-center fw-semibold">@categoria.Orden</td>
+                                    <td class="fw-semibold">#@categoria.IdCategoria</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@categoria.Nombre</div>
+                                        @if (!string.IsNullOrWhiteSpace(categoria.Descripcion))
+                                        {
+                                            <div class="small text-muted">@categoria.Descripcion</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="small text-muted fst-italic">Sin descripción</div>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (categoria.Activo)
+                                        {
+                                            <span class="badge bg-success">Activa</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactiva</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary"
+                                                    title="Editar categoría"
+                                                    @onclick="() => SeleccionarParaEditar(categoria)">
+                                                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
+                                                Editar
+                                            </button>
+
+                                            @if (categoria.Activo)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Desactivar categoría (Baja lógica)"
+                                                        @onclick="() => SolicitarConfirmacionDesactivar(categoria)">
+                                                    <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>
+                                                    Desactivar
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary"
+                                                        disabled
+                                                        title="Esta categoría ya está inactiva.">
+                                                    Inactiva
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmación para desactivar categoría -->
+@if (CategoriaPorDesactivar != null)
+{
+    <div class="modal fade show d-block"
+         tabindex="-1"
+         role="dialog"
+         style="background-color: rgba(0, 0, 0, 0.5);">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content shadow">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar desactivación de categoría</h5>
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            disabled="@Desactivando"
+                            aria-label="Cerrar"
+                            @onclick="CancelarDesactivacion"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">
+                        ¿Estás seguro de que deseas desactivar la categoría
+                        <strong>@CategoriaPorDesactivar.Nombre</strong>
+                        (ID #@CategoriaPorDesactivar.IdCategoria)?
+                    </p>
+                    <p class="small text-muted mb-0">
+                        Se aplicará una <strong>baja lógica</strong> (<code>Activo = false</code>).
+                        La categoría y sus productos dejarán de mostrarse en el catálogo público,
+                        pero se conservarán en la base de datos. Esta acción no se puede revertir
+                        desde esta pantalla.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            disabled="@Desactivando"
+                            @onclick="CancelarDesactivacion">
+                        Cancelar
+                    </button>
+                    <button type="button"
+                            class="btn btn-danger"
+                            disabled="@Desactivando"
+                            @onclick="ConfirmarDesactivacionAsync">
+                        @(Desactivando ? "Desactivando..." : "Sí, desactivar")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

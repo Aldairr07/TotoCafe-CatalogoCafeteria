@@ -51,6 +51,9 @@ builder.Services.AddScoped<AuthService>();
 // Servicios relacionados con productos
 builder.Services.AddScoped<ProductoApiService>();
 
+// Servicio HTTP para la administración de categorías
+builder.Services.AddScoped<CategoriaApiService>();
+
 // Servicio HTTP para administración y consulta del menú diario
 builder.Services.AddScoped<MenuDiarioApiService>();
 

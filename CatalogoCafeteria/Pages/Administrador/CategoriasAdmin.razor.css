@@ -1,0 +1,8 @@
+.categorias-admin-contenedor {
+    max-width: 1200px;
+}
+
+.categorias-admin-estado {
+    min-height: calc(1.5em + 0.75rem + 2px);
+    cursor: default;
+}
