@@ -34,3 +34,15 @@
 .catalogo-card .card-title {
     color: var(--cafe-texto);
 }
+
+/* Resumen del menú del día */
+.menu-dia-banner {
+    background: linear-gradient(135deg, var(--cafe-acento-suave), var(--cafe-superficie));
+    border: 1px solid var(--cafe-acento);
+    border-radius: 0.85rem;
+    padding: 0.9rem 1.1rem;
+}
+
+.menu-dia-banner .bi-calendar2-check {
+    color: var(--cafe-primario);
+}

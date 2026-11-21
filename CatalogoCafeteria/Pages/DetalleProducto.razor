@@ -1,9 +1,9 @@
-@page "/producto/{Id:int}"
+﻿@page "/producto/{Id:int}"
 
 <PageTitle>@(Producto?.Nombre ?? "Detalle del producto")</PageTitle>
 
 <div class="mb-3">
-    <a href="/catalogo" class="btn btn-sm btn-outline-secondary">
+    <a href="@UrlVolverCatalogo" class="btn btn-sm btn-outline-secondary">
         &larr; Volver al catálogo
     </a>
 </div>
@@ -69,9 +69,29 @@ else if (Producto is not null)
 
             <h1 class="h3 cafe-titulo">@Producto.Nombre</h1>
 
-            <p class="fs-4 fw-semibold text-primary">
-                @FormatearPrecio(Producto.Precio)
-            </p>
+            @if (EsPrecioEspecial)
+            {
+                <div class="mb-2">
+                    <span class="badge-precio-dia">
+                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i>
+                        Precio del día
+                    </span>
+                </div>
+                <p class="mb-0">
+                    <span class="precio-original">
+                        @FormatearPrecio(PrecioOriginal)
+                    </span>
+                </p>
+                <p class="fs-4 fw-semibold text-primary">
+                    @FormatearPrecio(PrecioActual)
+                </p>
+            }
+            else
+            {
+                <p class="fs-4 fw-semibold text-primary">
+                    @FormatearPrecio(PrecioActual)
+                </p>
+            }
 
             <p class="text-muted">
                 @(string.IsNullOrWhiteSpace(Producto.Descripcion)
