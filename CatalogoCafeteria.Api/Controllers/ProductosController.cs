@@ -1,8 +1,16 @@
-﻿using CatalogoCafeteria.Api.Contracts.Services;
+﻿
+using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Shared.Constants;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace CatalogoCafeteria.Api.Controllers
 {
@@ -11,13 +19,17 @@ namespace CatalogoCafeteria.Api.Controllers
     public class ProductosController : ControllerBase
     {
         private readonly IProductoService _productoService;
+        private readonly IWebHostEnvironment _environment;
 
-        public ProductosController(IProductoService productoService)
+        public ProductosController(
+            IProductoService productoService,
+            IWebHostEnvironment environment)
         {
-            this._productoService = productoService;
+            _productoService = productoService;
+            _environment = environment;
         }
 
-        // 1. CATÁLOGO PÚBLICO: Solo devuelve productos con Activo == true
+        // 1. CATÁLOGO PÚBLICO
         [HttpGet]
         [AllowAnonymous]
         public async Task<IActionResult> ObtenerCatalogoPublico()
@@ -34,7 +46,6 @@ namespace CatalogoCafeteria.Api.Controllers
                 Precio = p.Precio,
                 ImagenUrl = p.ImagenUrl,
                 Activo = p.Activo,
-               
 
                 Categoria = p.Categoria == null
                     ? null
@@ -51,12 +62,13 @@ namespace CatalogoCafeteria.Api.Controllers
             return Ok(resultado);
         }
 
-        // 2. CONSULTA ADMINISTRATIVA: Incluye productos activos e inactivos
+        // 2. CONSULTA ADMINISTRATIVA
         [HttpGet("admin")]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> ObtenerProductosAdmin()
         {
-            var productos = await _productoService.GetProductosAdminAsync();
+            var productos =
+                await _productoService.GetProductosAdminAsync();
 
             var resultado = productos.Select(p => new
             {
@@ -74,18 +86,22 @@ namespace CatalogoCafeteria.Api.Controllers
             return Ok(resultado);
         }
 
-        // 3. CONSULTA POR ID (Administración): Para cargar datos al editar
+        // 3. CONSULTAR PRODUCTO POR ID
         [HttpGet("{id:int}")]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> ObtenerProductoPorId(int id)
         {
             try
             {
-                var producto = await _productoService.GetProductoByIdAsync(id);
+                var producto =
+                    await _productoService.GetProductoByIdAsync(id);
 
                 if (producto == null)
                 {
-                    return NotFound(new { mensaje = $"No se encontró el producto con ID {id}." });
+                    return NotFound(new
+                    {
+                        mensaje = $"No se encontró el producto con ID {id}."
+                    });
                 }
 
                 return Ok(new
@@ -106,7 +122,7 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 4. DETALLE PÚBLICO: Solo productos activos con categoría activa
+        // 4. DETALLE PÚBLICO
         [HttpGet("publico/{id:int}")]
         [AllowAnonymous]
         public async Task<IActionResult> ObtenerProductoPublicoPorId(int id)
@@ -133,7 +149,6 @@ namespace CatalogoCafeteria.Api.Controllers
                     Precio = producto.Precio,
                     ImagenUrl = producto.ImagenUrl,
                     Activo = producto.Activo,
-                  
 
                     Categoria = producto.Categoria == null
                         ? null
@@ -151,21 +166,20 @@ namespace CatalogoCafeteria.Api.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
         }
 
-        // 5. CREAR PRODUCTO (Existente)
+        // 5. CREAR PRODUCTO
         [HttpPost]
         [Authorize(Roles = Roles.Administrador)]
-        public async Task<IActionResult> CrearProducto([FromBody] ProductoDto productoDto)
+        public async Task<IActionResult> CrearProducto(
+            [FromBody] ProductoDto productoDto)
         {
             try
             {
-                var producto = await _productoService.CreateProductoAsync(productoDto);
+                var producto =
+                    await _productoService.CreateProductoAsync(productoDto);
 
                 return StatusCode(201, new
                 {
@@ -188,14 +202,17 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 6. ACTUALIZAR PRODUCTO: Modifica nombre, descripción, precio, categoría, imagen y estado
+        // 6. ACTUALIZAR PRODUCTO
         [HttpPut("{id:int}")]
         [Authorize(Roles = Roles.Administrador)]
-        public async Task<IActionResult> ActualizarProducto(int id, [FromBody] ProductoDto productoDto)
+        public async Task<IActionResult> ActualizarProducto(
+            int id,
+            [FromBody] ProductoDto productoDto)
         {
             try
             {
-                var producto = await _productoService.UpdateProductoAsync(id, productoDto);
+                var producto =
+                    await _productoService.UpdateProductoAsync(id, productoDto);
 
                 return Ok(new
                 {
@@ -222,18 +239,19 @@ namespace CatalogoCafeteria.Api.Controllers
             }
         }
 
-        // 7. BAJA LÓGICA: Desactiva el producto mediante Activo = false sin borrarlo de la BD
+        // 7. DESACTIVAR PRODUCTO
         [HttpPatch("{id:int}/desactivar")]
         [Authorize(Roles = Roles.Administrador)]
         public async Task<IActionResult> DesactivarProducto(int id)
         {
             try
             {
-                var producto = await _productoService.DesactivarProductoAsync(id);
+                var producto =
+                    await _productoService.DesactivarProductoAsync(id);
 
                 return Ok(new
                 {
-                    mensaje = "Producto desactivado correctamente (baja lógica aplicada).",
+                    mensaje = "Producto desactivado correctamente.",
                     producto = new
                     {
                         producto.Id,
@@ -249,6 +267,199 @@ namespace CatalogoCafeteria.Api.Controllers
             catch (ArgumentException ex)
             {
                 return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        // 8. SUBIR O ACTUALIZAR IMAGEN
+        [HttpPost("{id:int}/imagen")]
+        [Authorize(Roles = Roles.Administrador)]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> SubirImagen(
+            int id,
+            IFormFile archivo)
+        {
+            if (archivo == null || archivo.Length == 0)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Debes seleccionar una imagen."
+                });
+            }
+
+            const long maximoBytes = 5 * 1024 * 1024;
+
+            if (archivo.Length > maximoBytes)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La imagen no puede superar los 5 MB."
+                });
+            }
+
+            var producto =
+                await _productoService.GetProductoByIdAsync(id);
+
+            if (producto == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = $"No existe el producto con ID {id}."
+                });
+            }
+
+            var extension =
+                Path.GetExtension(archivo.FileName).ToLowerInvariant();
+
+            var formatosPermitidos = new Dictionary<string, string>
+            {
+                { ".jpg", "image/jpeg" },
+                { ".jpeg", "image/jpeg" },
+                { ".png", "image/png" },
+                { ".webp", "image/webp" }
+            };
+
+            if (!formatosPermitidos.TryGetValue(
+                    extension, out var mimeEsperado) ||
+                !string.Equals(
+                    archivo.ContentType,
+                    mimeEsperado,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Formato no permitido. Utiliza JPG, PNG o WebP."
+                });
+            }
+
+            byte[] encabezado = new byte[12];
+
+            await using (var stream = archivo.OpenReadStream())
+            {
+                int bytesLeidos =
+                    await stream.ReadAsync(encabezado.AsMemory());
+
+                bool imagenValida = extension switch
+                {
+                    ".jpg" or ".jpeg" =>
+                        bytesLeidos >= 3 &&
+                        encabezado[0] == 0xFF &&
+                        encabezado[1] == 0xD8 &&
+                        encabezado[2] == 0xFF,
+
+                    ".png" =>
+                        bytesLeidos >= 8 &&
+                        encabezado[0] == 0x89 &&
+                        encabezado[1] == 0x50 &&
+                        encabezado[2] == 0x4E &&
+                        encabezado[3] == 0x47 &&
+                        encabezado[4] == 0x0D &&
+                        encabezado[5] == 0x0A &&
+                        encabezado[6] == 0x1A &&
+                        encabezado[7] == 0x0A,
+
+                    ".webp" =>
+                        bytesLeidos >= 12 &&
+                        encabezado[0] == (byte)'R' &&
+                        encabezado[1] == (byte)'I' &&
+                        encabezado[2] == (byte)'F' &&
+                        encabezado[3] == (byte)'F' &&
+                        encabezado[8] == (byte)'W' &&
+                        encabezado[9] == (byte)'E' &&
+                        encabezado[10] == (byte)'B' &&
+                        encabezado[11] == (byte)'P',
+
+                    _ => false
+                };
+
+                if (!imagenValida)
+                {
+                    return BadRequest(new
+                    {
+                        mensaje = "El contenido no corresponde a una imagen válida."
+                    });
+                }
+            }
+
+            string raizWeb = _environment.WebRootPath
+                ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+
+            string carpeta = Path.Combine(
+                raizWeb,
+                "imagenes",
+                "productos");
+
+            Directory.CreateDirectory(carpeta);
+
+            string nombreArchivo =
+                $"{Guid.NewGuid():N}{extension}";
+
+            string rutaFisica =
+                Path.Combine(carpeta, nombreArchivo);
+
+            string imagenUrl =
+                $"/imagenes/productos/{nombreArchivo}";
+
+            try
+            {
+                await using (var destino = new FileStream(
+                    rutaFisica,
+                    FileMode.CreateNew,
+                    FileAccess.Write))
+                {
+                    await archivo.CopyToAsync(destino);
+                }
+
+                var productoDto = new ProductoDto
+                {
+                    IdProducto = producto.Id,
+                    IdCategoria = producto.CategoriaId,
+                    Nombre = producto.Nombre,
+                    Descripcion = producto.Descripcion,
+                    Precio = producto.Precio,
+                    ImagenUrl = imagenUrl,
+                    Activo = producto.Activo
+                };
+
+                var actualizado =
+                    await _productoService.UpdateProductoAsync(
+                        id,
+                        productoDto);
+
+                return Ok(new
+                {
+                    mensaje = "Imagen del producto actualizada correctamente.",
+                    idProducto = actualizado.Id,
+                    nombre = actualizado.Nombre,
+                    imagenUrl = actualizado.ImagenUrl
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                if (System.IO.File.Exists(rutaFisica))
+                    System.IO.File.Delete(rutaFisica);
+
+                return NotFound(new
+                {
+                    mensaje = "No se encontró el producto."
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                if (System.IO.File.Exists(rutaFisica))
+                    System.IO.File.Delete(rutaFisica);
+
+                return BadRequest(new
+                {
+                    mensaje = ex.Message
+                });
+            }
+            catch
+            {
+                if (System.IO.File.Exists(rutaFisica))
+                    System.IO.File.Delete(rutaFisica);
+
+                throw;
             }
         }
     }
