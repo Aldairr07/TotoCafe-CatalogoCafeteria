@@ -1,13 +1,14 @@
-﻿using CatalogoCafeteria.Helpers;
-using CatalogoCafeteria.Models;
+﻿using CatalogoCafeteria.Models;
 using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using System.Globalization;
+using System.Text;
 
 namespace CatalogoCafeteria.Pages
 {
-    public partial class Catalogo : ComponentBase
+    public partial class Catalogo : ComponentBase, IDisposable
     {
         [Inject]
         protected CatalogoService CatalogoService { get; set; } = default!;
@@ -24,11 +25,13 @@ namespace CatalogoCafeteria.Pages
 
         protected int? CategoriaSeleccionada { get; set; }
 
+        protected string TextoBusqueda { get; set; } = string.Empty;
+
         protected bool SoloMenuDelDia { get; set; }
 
         protected DateOnly FechaMenu { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-        protected string FechaMenuTexto => FechaMenu.ToString("yyyy-MM-dd");
+        protected string FechaMenuTexto => FechaMenu.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         protected string FechaMenuLegible
         {
@@ -56,6 +59,25 @@ namespace CatalogoCafeteria.Pages
         protected bool Cargando { get; set; } = true;
 
         protected string? MensajeError { get; set; }
+
+        protected bool HayFiltrosActivos =>
+            CategoriaSeleccionada.HasValue ||
+            !string.IsNullOrWhiteSpace(TextoBusqueda) ||
+            SoloMenuDelDia ||
+            FechaMenu != DateOnly.FromDateTime(DateTime.Today);
+
+        protected string TextoResultados
+        {
+            get
+            {
+                var cantidad = ProductosFiltrados.Count;
+                var etiqueta = cantidad == 1 ? "producto" : "productos";
+
+                return SoloMenuDelDia
+                    ? $"Menú del {FechaMenu:dd/MM/yyyy}: {cantidad} {etiqueta}"
+                    : $"{cantidad} {etiqueta}";
+            }
+        }
 
         protected List<ProductoCatalogoItem> ProductosBaseMostrados
         {
@@ -101,21 +123,26 @@ namespace CatalogoCafeteria.Pages
             get
             {
                 var lista = ProductosBaseMostrados;
+                var texto = TextoBusqueda.Trim();
 
-                if (!CategoriaSeleccionada.HasValue)
+                if (!CategoriaSeleccionada.HasValue && texto.Length == 0)
                 {
                     return lista;
                 }
 
                 return lista
-                    .Where(p => p.IdCategoria == CategoriaSeleccionada.Value)
+                    .Where(p => (!CategoriaSeleccionada.HasValue ||
+                                 p.IdCategoria == CategoriaSeleccionada.Value) &&
+                                (texto.Length == 0 || CoincideConBusqueda(p, texto)))
                     .ToList();
             }
         }
 
         protected override async Task OnInitializedAsync()
         {
-            AplicarParametrosDeUrl();
+            AplicarParametrosDeUrl(Navigation.Uri);
+            Navigation.LocationChanged += AlCambiarUbicacion;
+
             await CargarCatalogo();
         }
 
@@ -145,7 +172,12 @@ namespace CatalogoCafeteria.Pages
                     .ToList();
                 Categorias = await categoriasTask;
 
-                CategoriaSeleccionada = null;
+                if (CategoriaSeleccionada.HasValue &&
+                    !Categorias.Any(c => c.IdCategoria == CategoriaSeleccionada.Value))
+                {
+                    CategoriaSeleccionada = null;
+                    ActualizarUrl();
+                }
             }
             catch (HttpRequestException)
             {
@@ -181,10 +213,15 @@ namespace CatalogoCafeteria.Pages
                     MensajeMenuDia = resultado.Mensaje;
                 }
             }
+            catch (HttpRequestException)
+            {
+                MenuDelDiaActual = null;
+                MensajeMenuDia = "No fue posible consultar el menú del día. Inténtalo nuevamente.";
+            }
             catch (Exception)
             {
                 MenuDelDiaActual = null;
-                MensajeMenuDia = "No se pudo cargar el menú del día. Inténtalo nuevamente.";
+                MensajeMenuDia = "Ocurrió un error al consultar el menú del día.";
             }
             finally
             {
@@ -201,6 +238,8 @@ namespace CatalogoCafeteria.Pages
             {
                 await CargarMenuDelDiaAsync(FechaMenu);
             }
+
+            ActualizarUrl();
         }
 
         protected async Task AlCambiarFechaMenuAsync(ChangeEventArgs e)
@@ -210,43 +249,57 @@ namespace CatalogoCafeteria.Pages
                 FechaMenu = nuevaFecha;
                 CategoriaSeleccionada = null;
                 await CargarMenuDelDiaAsync(FechaMenu);
+                ActualizarUrl();
             }
         }
 
         protected void SeleccionarCategoria(int? categoriaId)
         {
             CategoriaSeleccionada = categoriaId;
+            ActualizarUrl();
+        }
+
+        protected void AlCambiarBusqueda(ChangeEventArgs e)
+        {
+            TextoBusqueda = e.Value?.ToString() ?? string.Empty;
+            ActualizarUrl();
+        }
+
+        protected void LimpiarBusqueda()
+        {
+            TextoBusqueda = string.Empty;
+            ActualizarUrl();
+        }
+
+        protected void LimpiarFiltros()
+        {
+            CategoriaSeleccionada = null;
+            TextoBusqueda = string.Empty;
+            SoloMenuDelDia = false;
+            FechaMenu = DateOnly.FromDateTime(DateTime.Today);
+            ActualizarUrl();
+        }
+
+        protected int ContarProductos(int idCategoria)
+        {
+            return ProductosBaseMostrados.Count(p => p.IdCategoria == idCategoria);
         }
 
         protected string ObtenerClaseBotonCategoria(int? categoriaId)
         {
             return CategoriaSeleccionada == categoriaId
-                ? "btn btn-primary"
-                : "btn btn-outline-primary";
+                ? "catalogo-chip activo"
+                : "catalogo-chip";
         }
 
-        protected string UrlDetalleProducto(int idProducto)
+        protected string ObtenerUrlProducto(int idProducto)
         {
-            return SoloMenuDelDia
-                ? $"/producto/{idProducto}?vista=menu&fecha={FechaMenuTexto}"
-                : $"/producto/{idProducto}";
-        }
-
-        private void AplicarParametrosDeUrl()
-        {
-            var parametros = ParametrosUrl.Leer(Navigation.Uri);
-
-            if (parametros.TryGetValue("vista", out var vista) &&
-                vista.ToString().Equals("menu", StringComparison.OrdinalIgnoreCase))
-            {
-                SoloMenuDelDia = true;
-            }
-
-            if (parametros.TryGetValue("fecha", out var fecha) &&
-                DateOnly.TryParse(fecha.ToString(), out var fechaMenu))
-            {
-                FechaMenu = fechaMenu;
-            }
+            return CatalogoRutas.ConstruirProducto(
+                idProducto,
+                CategoriaSeleccionada,
+                TextoBusqueda,
+                SoloMenuDelDia,
+                FechaMenu);
         }
 
         protected static string DescripcionCorta(string? descripcion)
@@ -270,6 +323,86 @@ namespace CatalogoCafeteria.Pages
             return precio.ToString(
                 "C",
                 CultureInfo.GetCultureInfo("es-MX"));
+        }
+
+        private static bool CoincideConBusqueda(ProductoCatalogoItem producto, string texto)
+        {
+            var busqueda = Normalizar(texto);
+
+            return Normalizar(producto.Nombre).Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                   Normalizar(producto.Descripcion).Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                   Normalizar(producto.Categoria?.Nombre).Contains(busqueda, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string Normalizar(string? valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+                return string.Empty;
+            }
+
+            var descompuesto = valor.Normalize(NormalizationForm.FormD);
+
+            return new string(descompuesto
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                .ToArray())
+                .Normalize(NormalizationForm.FormC);
+        }
+
+        private void AplicarParametrosDeUrl(string uri)
+        {
+            var parametros = CatalogoRutas.LeerParametros(uri);
+
+            CategoriaSeleccionada = CatalogoRutas.ObtenerCategoria(parametros.GetValueOrDefault("categoria"));
+            TextoBusqueda = parametros.GetValueOrDefault("buscar") ?? string.Empty;
+            SoloMenuDelDia = string.Equals(
+                parametros.GetValueOrDefault("vista"),
+                "menu",
+                StringComparison.OrdinalIgnoreCase);
+            FechaMenu = CatalogoRutas.ObtenerFecha(parametros.GetValueOrDefault("fecha"));
+        }
+
+        private void ActualizarUrl()
+        {
+            var destino = CatalogoRutas.ConstruirCatalogo(
+                CategoriaSeleccionada,
+                TextoBusqueda,
+                SoloMenuDelDia,
+                FechaMenu);
+
+            var destinoAbsoluto = new Uri(new Uri(Navigation.BaseUri), destino).AbsoluteUri;
+
+            if (!string.Equals(Navigation.Uri, destinoAbsoluto, StringComparison.Ordinal))
+            {
+                Navigation.NavigateTo(destino, replace: true);
+            }
+        }
+
+        private async void AlCambiarUbicacion(object? sender, LocationChangedEventArgs e)
+        {
+            var fechaAnterior = FechaMenu;
+            var vistaAnterior = SoloMenuDelDia;
+
+            AplicarParametrosDeUrl(e.Location);
+
+            if (Cargando)
+            {
+                return;
+            }
+
+            if (FechaMenu != fechaAnterior ||
+                (SoloMenuDelDia && !vistaAnterior &&
+                 MenuDelDiaActual == null && !CargandoMenuDia))
+            {
+                await CargarMenuDelDiaAsync(FechaMenu);
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+
+        public void Dispose()
+        {
+            Navigation.LocationChanged -= AlCambiarUbicacion;
         }
     }
 }

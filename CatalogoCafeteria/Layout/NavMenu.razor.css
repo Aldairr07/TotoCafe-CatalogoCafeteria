@@ -255,6 +255,20 @@
 }
 
 @media (max-width: 640.98px) {
+    /* La cabecera permanece accesible al desplazarse por el catálogo */
+    .cafe-nav-cabecera {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-top: calc(0.9rem + env(safe-area-inset-top, 0px));
+        background: linear-gradient(180deg, #3A2417 0%, #2A1A10 100%);
+    }
+
+    .cafe-nav-contenido:not(.collapse) {
+        max-height: calc(100vh - 4.6rem);
+        max-height: calc(100dvh - 4.6rem);
+    }
+
     /* El menú abierto queda por encima del fondo oscuro */
     .cafe-nav-marco {
         position: relative;

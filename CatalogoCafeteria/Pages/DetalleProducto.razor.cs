@@ -1,5 +1,4 @@
-﻿using CatalogoCafeteria.Helpers;
-using CatalogoCafeteria.Services;
+﻿using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
 using System.Globalization;
@@ -11,14 +10,23 @@ namespace CatalogoCafeteria.Pages
         [Parameter]
         public int Id { get; set; }
 
+        [SupplyParameterFromQuery(Name = "categoria")]
+        public string? Categoria { get; set; }
+
+        [SupplyParameterFromQuery(Name = "buscar")]
+        public string? Buscar { get; set; }
+
+        [SupplyParameterFromQuery(Name = "vista")]
+        public string? Vista { get; set; }
+
+        [SupplyParameterFromQuery(Name = "fecha")]
+        public string? Fecha { get; set; }
+
         [Inject]
         protected CatalogoService CatalogoService { get; set; } = default!;
 
         [Inject]
         protected MenuDiarioApiService MenuDiarioService { get; set; } = default!;
-
-        [Inject]
-        protected NavigationManager Navigation { get; set; } = default!;
 
         protected ProductoDto? Producto { get; set; }
 
@@ -28,13 +36,17 @@ namespace CatalogoCafeteria.Pages
 
         protected bool EsPrecioEspecial => PrecioOriginal != PrecioActual;
 
-        protected string UrlVolverCatalogo { get; set; } = "/catalogo";
-
         protected bool Cargando { get; set; } = true;
 
         protected string? MensajeError { get; set; }
 
         protected bool ProductoNoDisponible { get; set; }
+
+        protected string UrlCatalogo => CatalogoRutas.ConstruirCatalogo(
+            CatalogoRutas.ObtenerCategoria(Categoria),
+            Buscar,
+            string.Equals(Vista, "menu", StringComparison.OrdinalIgnoreCase),
+            CatalogoRutas.ObtenerFecha(Fecha));
 
         protected override async Task OnParametersSetAsync()
         {
@@ -49,16 +61,11 @@ namespace CatalogoCafeteria.Pages
             ProductoNoDisponible = false;
             PrecioOriginal = 0;
             PrecioActual = 0;
-            UrlVolverCatalogo = "/catalogo";
 
             try
             {
-                var (vistaMenu, fechaMenu) = LeerContextoMenu();
-
-                if (vistaMenu)
-                {
-                    UrlVolverCatalogo = $"/catalogo?vista=menu&fecha={fechaMenu:yyyy-MM-dd}";
-                }
+                var vistaMenu = string.Equals(Vista, "menu", StringComparison.OrdinalIgnoreCase);
+                var fechaMenu = CatalogoRutas.ObtenerFecha(Fecha);
 
                 Producto = await CatalogoService
                     .ObtenerProductoPorIdAsync(Id);
@@ -96,37 +103,27 @@ namespace CatalogoCafeteria.Pages
 
         private async Task AplicarPrecioDelMenuAsync(DateOnly fecha)
         {
-            var resultado = await MenuDiarioService.ObtenerMenuPublicoPorFechaAsync(fecha);
-
-            if (!resultado.Exito || resultado.Menu == null)
+            try
             {
-                return;
+                var resultado = await MenuDiarioService.ObtenerMenuPublicoPorFechaAsync(fecha);
+
+                if (!resultado.Exito || resultado.Menu == null)
+                {
+                    return;
+                }
+
+                var detalle = resultado.Menu.Detalles
+                    .FirstOrDefault(d => d.IdProducto == Id && d.Disponible);
+
+                if (detalle?.PrecioEspecial.HasValue == true)
+                {
+                    PrecioActual = detalle.PrecioEspecial.Value;
+                }
             }
-
-            var detalle = resultado.Menu.Detalles
-                .FirstOrDefault(d => d.IdProducto == Id && d.Disponible);
-
-            if (detalle?.PrecioEspecial.HasValue == true)
+            catch (Exception)
             {
-                PrecioActual = detalle.PrecioEspecial.Value;
+                // Si falla la consulta del menú se conserva el precio habitual.
             }
-        }
-
-        private (bool VistaMenu, DateOnly Fecha) LeerContextoMenu()
-        {
-            var parametros = ParametrosUrl.Leer(Navigation.Uri);
-
-            var vistaMenu = parametros.TryGetValue("vista", out var vista) &&
-                vista.ToString().Equals("menu", StringComparison.OrdinalIgnoreCase);
-
-            var fecha = DateOnly.FromDateTime(DateTime.Today);
-            if (parametros.TryGetValue("fecha", out var fechaTexto) &&
-                DateOnly.TryParse(fechaTexto.ToString(), out var fechaParseada))
-            {
-                fecha = fechaParseada;
-            }
-
-            return (vistaMenu, fecha);
         }
 
         protected static string FormatearPrecio(decimal precio)
