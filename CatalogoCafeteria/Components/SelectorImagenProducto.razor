@@ -25,9 +25,10 @@
                        id="@IdInput"
                        class="form-control"
                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                       title="Selecciona una imagen JPG, JPEG, PNG o WEBP de hasta 5 MB."
                        OnChange="AlSeleccionarAsync" />
             <div class="form-text">
-                Formatos JPG, PNG o WEBP. Tamaño máximo @(ProductoApiService.TamanoMaximoImagenBytes / 1024 / 1024) MB.
+                Formatos permitidos: JPG/JPEG, PNG o WEBP. Tamaño máximo @(ProductoApiService.TamanoMaximoImagenBytes / 1024 / 1024) MB.
             </div>
 
             @if (!string.IsNullOrEmpty(Error))
