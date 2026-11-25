@@ -1,0 +1,128 @@
+@using CatalogoCafeteria.Services
+
+@* Selector de imagen con vista previa y validaciones en el cliente. *@
+<div class="selector-imagen">
+    <label class="form-label fw-semibold" for="@IdInput">Imagen del producto</label>
+
+    <div class="row g-3 align-items-start">
+        <div class="col-12 col-sm-5 col-md-4">
+            @if (VistaPrevia != null)
+            {
+                <img src="@VistaPrevia" alt="Vista previa" class="selector-imagen-preview rounded border w-100" />
+                <div class="form-text">Vista previa (aún no guardada)</div>
+            }
+            else
+            {
+                <ProductoImagen Url="@UrlActual"
+                                Alt="Imagen actual"
+                                CssClass="selector-imagen-preview rounded border w-100" />
+                <div class="form-text">@(string.IsNullOrWhiteSpace(UrlActual) ? "Sin imagen: se mostrará la predeterminada." : "Imagen actual")</div>
+            }
+        </div>
+
+        <div class="col-12 col-sm-7 col-md-8">
+            <InputFile @key="_resetKey"
+                       id="@IdInput"
+                       class="form-control"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                       OnChange="AlSeleccionarAsync" />
+            <div class="form-text">
+                Formatos JPG, PNG o WEBP. Tamaño máximo @(ProductoApiService.TamanoMaximoImagenBytes / 1024 / 1024) MB.
+            </div>
+
+            @if (!string.IsNullOrEmpty(Error))
+            {
+                <div class="alert alert-danger py-2 mt-2 mb-0" role="alert">@Error</div>
+            }
+
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                @if (VistaPrevia != null)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="Descartar">
+                        Descartar selección
+                    </button>
+                }
+                else if (!string.IsNullOrWhiteSpace(UrlActual))
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="QuitarActual">
+                        Quitar imagen actual
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string IdInput { get; } = $"imagen-{Guid.NewGuid():N}";
+    private int _resetKey;
+
+    /// <summary>URL de la imagen que ya tiene el producto.</summary>
+    [Parameter] public string? UrlActual { get; set; }
+
+    /// <summary>Archivo seleccionado y válido (null si no hay).</summary>
+    [Parameter] public IBrowserFile? Archivo { get; set; }
+    [Parameter] public EventCallback<IBrowserFile?> ArchivoChanged { get; set; }
+
+    /// <summary>Se invoca cuando el usuario pide quitar la imagen actual.</summary>
+    [Parameter] public EventCallback OnQuitarActual { get; set; }
+
+    private string? VistaPrevia { get; set; }
+    private string? Error { get; set; }
+
+    // Permite que el padre limpie el selector (p. ej. tras guardar).
+    protected override void OnParametersSet()
+    {
+        if (Archivo == null && VistaPrevia != null)
+        {
+            VistaPrevia = null;
+            _resetKey++;
+        }
+    }
+
+    private async Task AlSeleccionarAsync(InputFileChangeEventArgs e)
+    {
+        Error = null;
+        var archivo = e.File;
+
+        var error = ProductoApiService.ValidarImagen(archivo);
+        if (error != null)
+        {
+            Error = error;
+            await Limpiar();
+            return;
+        }
+
+        try
+        {
+            using var stream = archivo.OpenReadStream(ProductoApiService.TamanoMaximoImagenBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            VistaPrevia = $"data:{archivo.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+        catch (IOException)
+        {
+            Error = "No se pudo leer el archivo seleccionado.";
+            await Limpiar();
+            return;
+        }
+
+        await ArchivoChanged.InvokeAsync(archivo);
+    }
+
+    private async Task Descartar()
+    {
+        Error = null;
+        await Limpiar();
+    }
+
+    private async Task Limpiar()
+    {
+        VistaPrevia = null;
+        _resetKey++;
+        await ArchivoChanged.InvokeAsync(null);
+    }
+
+    private Task QuitarActual() => OnQuitarActual.InvokeAsync();
+}
+

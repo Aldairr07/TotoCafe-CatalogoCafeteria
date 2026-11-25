@@ -104,12 +104,9 @@
                         </div>
 
                         <div class="col-12 col-md-8">
-                            <label class="form-label fw-semibold">URL de imagen</label>
-                            <InputText class="form-control"
-                                       placeholder="https://ejemplo.com/imagen.jpg"
-                                       @bind-Value="Producto.ImagenUrl"
-                                       @bind-Value:after="NormalizarImagenUrl" />
-                            <ValidationMessage For="@(() => Producto.ImagenUrl)" />
+                            <SelectorImagenProducto UrlActual="@Producto.ImagenUrl"
+                                                    @bind-Archivo="ArchivoImagen"
+                                                    OnQuitarActual="QuitarImagenActual" />
                         </div>
 
                         <div class="col-12 col-md-4 d-flex align-items-end">

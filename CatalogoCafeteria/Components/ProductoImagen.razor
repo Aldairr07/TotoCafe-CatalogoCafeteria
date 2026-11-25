@@ -1,0 +1,44 @@
+@inject HttpClient Http
+
+@* Muestra la imagen de un producto. Si no hay URL o falla la carga, usa la imagen predeterminada. *@
+<img @key="Src"
+     src="@Src"
+     alt="@Alt"
+     class="@CssClass"
+     loading="lazy"
+     onerror="this.onerror=null;this.src='img/producto-default.svg'" />
+
+@code {
+    public const string ImagenPredeterminada = "img/producto-default.svg";
+
+    [Parameter] public string? Url { get; set; }
+
+    [Parameter] public string? Alt { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private string Src => Resolver(Url);
+
+    private string Resolver(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return ImagenPredeterminada;
+        }
+
+        url = url.Trim();
+
+        if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            return url;
+        }
+
+        // Ruta relativa devuelta por la API (p. ej. /imagenes/productos/x.jpg)
+        return Http.BaseAddress is null
+            ? url
+            : new Uri(Http.BaseAddress, url).ToString();
+    }
+}
+

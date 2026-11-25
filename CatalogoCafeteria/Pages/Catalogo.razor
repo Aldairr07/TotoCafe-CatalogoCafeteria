@@ -134,20 +134,9 @@ else
                 <div class="col">
                     <a href="@UrlDetalleProducto(producto.IdProducto)"
                        class="card h-100 shadow-sm text-decoration-none text-reset catalogo-card">
-                        @if (!string.IsNullOrWhiteSpace(producto.ImagenUrl))
-                        {
-                            <img src="@producto.ImagenUrl"
-                                 class="card-img-top catalogo-imagen"
-                                 alt="@producto.Nombre"
-                                 loading="lazy" />
-                        }
-                        else
-                        {
-                            <div class="catalogo-imagen-placeholder d-flex align-items-center justify-content-center">
-                                <i class="bi bi-cup-hot" aria-hidden="true"></i>
-                                <span class="visually-hidden">Sin imagen</span>
-                            </div>
-                        }
+                        <ProductoImagen Url="@producto.ImagenUrl"
+                                        Alt="@producto.Nombre"
+                                        CssClass="card-img-top catalogo-imagen" />
 
                         <div class="card-body d-flex flex-column">
                             @if (producto.Categoria != null)

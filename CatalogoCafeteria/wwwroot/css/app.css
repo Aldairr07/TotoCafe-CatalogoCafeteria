@@ -574,3 +574,6 @@ code {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Miniatura de producto (tablas y listas de administración) */
+.miniatura-producto { width: 48px; height: 48px; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--cafe-borde, #dee2e6); flex-shrink: 0; }

@@ -138,18 +138,9 @@
                                 <tr class="@(!prod.Activo ? "table-secondary text-muted" : "")">
                                     <td class="ps-3 fw-semibold">#@prod.IdProducto</td>
                                     <td>
-                                        @if (!string.IsNullOrWhiteSpace(prod.ImagenUrl))
-                                        {
-                                            <img src="@prod.ImagenUrl"
-                                                 alt="@prod.Nombre"
-                                                 class="rounded border"
-                                                 style="width: 48px; height: 48px; object-fit: cover;"
-                                                 onerror="this.style.display='none'" />
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-light text-secondary border">Sin imagen</span>
-                                        }
+                                        <ProductoImagen Url="@prod.ImagenUrl"
+                                                        Alt="@prod.Nombre"
+                                                        CssClass="miniatura-producto" />
                                     </td>
                                     <td>
                                         <div class="fw-bold text-dark">@prod.Nombre</div>

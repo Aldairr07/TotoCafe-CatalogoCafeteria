@@ -1,6 +1,7 @@
 using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace CatalogoCafeteria.Pages.Administrador
 {
@@ -136,12 +137,38 @@ namespace CatalogoCafeteria.Pages.Administrador
             }
         }
 
+        protected IBrowserFile? ArchivoImagen { get; set; }
+
         protected void NormalizarImagenUrl()
         {
             if (string.IsNullOrWhiteSpace(Producto.ImagenUrl))
             {
                 Producto.ImagenUrl = null;
             }
+        }
+
+        protected void QuitarImagenActual()
+        {
+            Producto.ImagenUrl = null;
+        }
+
+        // Sube la imagen seleccionada (si existe). Devuelve null si todo salió bien
+        // o no había imagen; en caso contrario, el mensaje de error.
+        private async Task<string?> SubirImagenSiExisteAsync(int idProducto)
+        {
+            if (ArchivoImagen == null)
+                return null;
+
+            var resultado = await ProductoService.SubirImagenProductoAsync(idProducto, ArchivoImagen);
+
+            if (resultado.Exito)
+            {
+                Producto.ImagenUrl = resultado.ImagenUrl ?? Producto.ImagenUrl;
+                ArchivoImagen = null;
+                return null;
+            }
+
+            return resultado.Mensaje;
         }
 
         protected async Task GuardarProducto()
@@ -166,9 +193,19 @@ namespace CatalogoCafeteria.Pages.Administrador
                     RegistroExitoso = resultado.Exito;
                     Mensaje = resultado.Mensaje;
 
-                    if (resultado.Exito && OnGuardadoExitoso.HasDelegate)
+                    if (resultado.Exito)
                     {
-                        await OnGuardadoExitoso.InvokeAsync(resultado.Mensaje);
+                        var errorImagen = await SubirImagenSiExisteAsync(IdProducto!.Value);
+                        if (errorImagen != null)
+                        {
+                            RegistroExitoso = false;
+                            Mensaje = $"Producto actualizado, pero la imagen no se pudo subir: {errorImagen}";
+                        }
+
+                        if (OnGuardadoExitoso.HasDelegate)
+                        {
+                            await OnGuardadoExitoso.InvokeAsync(Mensaje);
+                        }
                     }
                 }
                 else
@@ -180,14 +217,28 @@ namespace CatalogoCafeteria.Pages.Administrador
 
                     if (resultado.Exito)
                     {
+                        if (ArchivoImagen != null)
+                        {
+                            string? errorImagen = resultado.IdProducto is int idNuevo
+                                ? await SubirImagenSiExisteAsync(idNuevo)
+                                : "no se obtuvo el ID del producto creado.";
+
+                            if (errorImagen != null)
+                            {
+                                RegistroExitoso = false;
+                                Mensaje = $"Producto registrado, pero la imagen no se pudo subir: {errorImagen} Puedes editarlo para cargarla de nuevo.";
+                            }
+                        }
+
                         Producto = new ProductoDto
                         {
                             Activo = true
                         };
+                        ArchivoImagen = null;
 
                         if (OnGuardadoExitoso.HasDelegate)
                         {
-                            await OnGuardadoExitoso.InvokeAsync(resultado.Mensaje);
+                            await OnGuardadoExitoso.InvokeAsync(Mensaje);
                         }
                     }
                 }

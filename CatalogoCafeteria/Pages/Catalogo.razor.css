@@ -1,18 +1,12 @@
 /* Tarjetas del catálogo cafetero */
 
-.catalogo-imagen,
-.catalogo-imagen-placeholder {
-    height: 205px;
+.catalogo-card ::deep .catalogo-imagen {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    max-height: 240px;
     object-fit: cover;
-}
-
-.catalogo-imagen-placeholder {
-    background: linear-gradient(135deg, var(--cafe-terciario), var(--cafe-fondo));
-    color: var(--cafe-acento);
-    font-size: 2.3rem;
-}
-
-.catalogo-imagen {
+    background: var(--cafe-fondo);
     transition: transform 0.35s ease;
 }
 
@@ -27,7 +21,7 @@
     border-color: var(--cafe-acento);
 }
 
-.catalogo-card:hover .catalogo-imagen {
+.catalogo-card:hover ::deep .catalogo-imagen {
     transform: scale(1.05);
 }
 

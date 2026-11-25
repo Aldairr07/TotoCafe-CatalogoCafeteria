@@ -1,0 +1,8 @@
+.selector-imagen ::deep .selector-imagen-preview,
+.selector-imagen-preview {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    max-height: 220px;
+    background: #f7efe4;
+}
+
