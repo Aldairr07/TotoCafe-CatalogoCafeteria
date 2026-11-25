@@ -1,0 +1,62 @@
+# Pipeline de integración continua (CI) - Catálogo Cafetería
+
+trigger:
+  branches:
+    include:
+      - dev
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  solution: 'CatalogoCafeteria.slnx'
+  esPullRequest: $[eq(variables['Build.Reason'], 'PullRequest')]
+
+steps:
+  # 1. Instalar el SDK de .NET 10
+  - task: UseDotNet@2
+    displayName: 'Instalar .NET 10'
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
+
+  # 2. Restaurar paquetes NuGet
+  - script: dotnet restore $(solution)
+    displayName: 'Restaurar paquetes'
+
+  # 3. Compilar toda la solución (API, Shared y Blazor)
+  - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+    displayName: 'Compilar solución'
+
+  # 4. Publicar la API (solo después del merge)
+  - script: >
+      dotnet publish CatalogoCafeteria.Api/CatalogoCafeteria.Api.csproj
+      --configuration $(buildConfiguration)
+      --output $(Build.ArtifactStagingDirectory)/api
+    displayName: 'Publicar API'
+    condition: and(succeeded(), eq(variables.esPullRequest, false))
+
+  # 5. Publicar el frontend de Blazor (solo después del merge)
+  - script: >
+      dotnet publish CatalogoCafeteria/CatalogoCafeteria.csproj
+      --configuration $(buildConfiguration)
+      --output $(Build.ArtifactStagingDirectory)/blazor
+    displayName: 'Publicar Blazor'
+    condition: and(succeeded(), eq(variables.esPullRequest, false))
+
+  # 6. Guardar los resultados como artefactos (solo después del merge)
+  - task: PublishPipelineArtifact@1
+    displayName: 'Guardar artefacto API'
+    condition: and(succeeded(), eq(variables.esPullRequest, false))
+    inputs:
+      targetPath: '$(Build.ArtifactStagingDirectory)/api'
+      artifact: 'api'
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Guardar artefacto Blazor'
+    condition: and(succeeded(), eq(variables.esPullRequest, false))
+    inputs:
+      targetPath: '$(Build.ArtifactStagingDirectory)/blazor'
+      artifact: 'blazor'
