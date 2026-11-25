@@ -389,6 +389,28 @@ h1:focus {
     color: var(--cafe-texto);
 }
 
+/* ---------- Ruta de navegación ---------- */
+
+.cafe-migas {
+    --bs-breadcrumb-divider: '›';
+    font-size: 0.85rem;
+}
+
+.cafe-migas .breadcrumb-item a {
+    color: var(--cafe-texto-suave);
+    text-decoration: none;
+}
+
+.cafe-migas .breadcrumb-item a:hover {
+    color: var(--cafe-primario);
+    text-decoration: underline;
+}
+
+.cafe-migas .breadcrumb-item.active {
+    color: var(--cafe-texto);
+    font-weight: 600;
+}
+
 /* ---------- Utilidades propias ---------- */
 
 /* Título serif café */

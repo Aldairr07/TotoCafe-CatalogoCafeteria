@@ -2,9 +2,20 @@
 
 <PageTitle>@(Producto?.Nombre ?? "Detalle del producto")</PageTitle>
 
+<nav class="cafe-migas mb-3" aria-label="Ruta de navegación">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="@UrlCatalogo">Catálogo</a></li>
+        <li class="breadcrumb-item active" aria-current="page">
+            @(Producto?.Nombre ?? "Detalle del producto")
+        </li>
+    </ol>
+</nav>
+
 <div class="mb-3">
-    <a href="/catalogo" class="btn btn-sm btn-outline-secondary">
-        &larr; Volver al catálogo
+    <a href="@UrlCatalogo" class="btn btn-outline-secondary detalle-volver">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Volver al catálogo
     </a>
 </div>
 
@@ -35,7 +46,7 @@ else if (ProductoNoDisponible)
         <p class="mb-3">
             El producto solicitado no existe o actualmente no está disponible.
         </p>
-        <a href="/catalogo" class="btn btn-primary">
+        <a href="@UrlCatalogo" class="btn btn-primary">
             Regresar al catálogo
         </a>
     </div>

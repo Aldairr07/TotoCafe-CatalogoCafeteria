@@ -10,6 +10,18 @@ namespace CatalogoCafeteria.Pages
         [Parameter]
         public int Id { get; set; }
 
+        [SupplyParameterFromQuery(Name = "categoria")]
+        public string? Categoria { get; set; }
+
+        [SupplyParameterFromQuery(Name = "buscar")]
+        public string? Buscar { get; set; }
+
+        [SupplyParameterFromQuery(Name = "vista")]
+        public string? Vista { get; set; }
+
+        [SupplyParameterFromQuery(Name = "fecha")]
+        public string? Fecha { get; set; }
+
         [Inject]
         protected CatalogoService CatalogoService { get; set; } = default!;
 
@@ -20,6 +32,12 @@ namespace CatalogoCafeteria.Pages
         protected string? MensajeError { get; set; }
 
         protected bool ProductoNoDisponible { get; set; }
+
+        protected string UrlCatalogo => CatalogoRutas.ConstruirCatalogo(
+            CatalogoRutas.ObtenerCategoria(Categoria),
+            Buscar,
+            string.Equals(Vista, "menu", StringComparison.OrdinalIgnoreCase),
+            CatalogoRutas.ObtenerFecha(Fecha));
 
         protected override async Task OnParametersSetAsync()
         {

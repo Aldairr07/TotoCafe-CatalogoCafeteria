@@ -24,6 +24,14 @@ main {
     padding-bottom: 2.5rem;
 }
 
+@media (max-width: 640.98px) {
+    .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 1040;
+    }
+}
+
 @media (min-width: 641px) {
     .page {
         flex-direction: row;

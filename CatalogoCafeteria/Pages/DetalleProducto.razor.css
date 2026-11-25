@@ -1,5 +1,9 @@
 /* Detalle de producto cafetero */
 
+.detalle-volver {
+    min-height: 2.75rem;
+}
+
 .detalle-imagen {
     max-height: 420px;
     object-fit: cover;
@@ -15,4 +19,14 @@
 
 ::deep .badge-categoria {
     align-self: flex-start;
+}
+
+@media (max-width: 575.98px) {
+    .detalle-imagen {
+        max-height: 260px;
+    }
+
+    .detalle-imagen-placeholder {
+        height: 220px;
+    }
 }

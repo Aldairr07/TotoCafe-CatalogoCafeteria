@@ -1,3 +1,78 @@
+/* Barra de búsqueda y controles del catálogo */
+
+.catalogo-busqueda input {
+    padding-right: 2.9rem;
+}
+
+.catalogo-busqueda-limpiar {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--cafe-texto-suave);
+}
+
+.catalogo-busqueda-limpiar:hover {
+    background: var(--cafe-acento-suave);
+    color: var(--cafe-texto);
+}
+
+.catalogo-vista .btn {
+    flex: 1 1 0;
+    white-space: nowrap;
+}
+
+.catalogo-fecha {
+    min-width: 12rem;
+}
+
+/* Chips de categorías */
+
+.catalogo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--cafe-borde-campo);
+    border-radius: 50rem;
+    background: var(--cafe-superficie);
+    color: var(--cafe-texto);
+    font-weight: 500;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.catalogo-chip:hover {
+    border-color: var(--cafe-acento);
+    color: var(--cafe-primario);
+}
+
+.catalogo-chip.activo {
+    background: var(--cafe-primario);
+    border-color: var(--cafe-primario);
+    color: #FFF9F0;
+}
+
+[data-bs-theme=dark] .catalogo-chip.activo {
+    color: #221711;
+}
+
+.catalogo-contador {
+    font-size: 0.75rem;
+    opacity: 0.75;
+}
+
 /* Tarjetas del catálogo cafetero */
 
 .catalogo-imagen,
@@ -21,6 +96,11 @@
     transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
+.catalogo-card:focus-visible {
+    outline: 2px solid var(--cafe-acento);
+    outline-offset: 3px;
+}
+
 .catalogo-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 0.9rem 1.7rem var(--cafe-sombra) !important;
@@ -33,4 +113,40 @@
 
 .catalogo-card .card-title {
     color: var(--cafe-texto);
+}
+
+/* En pantallas pequeñas los controles ocupan todo el ancho disponible */
+
+@media (max-width: 575.98px) {
+    .catalogo-controles > * {
+        width: 100%;
+    }
+
+    .catalogo-filtros {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+        margin-right: -1rem;
+        padding-right: 1rem;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .catalogo-chip {
+        scroll-snap-align: start;
+    }
+
+    .catalogo-imagen,
+    .catalogo-imagen-placeholder {
+        height: 170px;
+    }
+}
+
+/* Evita el efecto "sticky hover" en dispositivos táctiles */
+
+@media (hover: none) {
+    .catalogo-card:hover,
+    .catalogo-card:hover .catalogo-imagen {
+        transform: none;
+    }
 }
