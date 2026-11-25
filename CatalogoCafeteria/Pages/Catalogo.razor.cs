@@ -1,3 +1,4 @@
+﻿using CatalogoCafeteria.Models;
 using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
@@ -18,7 +19,7 @@ namespace CatalogoCafeteria.Pages
         [Inject]
         protected NavigationManager Navigation { get; set; } = default!;
 
-        protected List<ProductoDto> Productos { get; set; } = new();
+        protected List<ProductoCatalogoItem> Productos { get; set; } = new();
 
         protected List<CategoriaDto> Categorias { get; set; } = new();
 
@@ -31,6 +32,23 @@ namespace CatalogoCafeteria.Pages
         protected DateOnly FechaMenu { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
         protected string FechaMenuTexto => FechaMenu.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        protected string FechaMenuLegible
+        {
+            get
+            {
+                var texto = FechaMenu.ToString(
+                    "dddd, d 'de' MMMM 'de' yyyy",
+                    CultureInfo.GetCultureInfo("es-MX"));
+
+                return string.Concat(
+                    texto[..1].ToUpperInvariant(),
+                    texto[1..]);
+            }
+        }
+
+        protected int CantidadPlatillosMenu =>
+            MenuDelDiaActual?.Detalles.Count(d => d.Disponible) ?? 0;
 
         protected MenuDiarioDto? MenuDelDiaActual { get; set; }
 
@@ -61,7 +79,7 @@ namespace CatalogoCafeteria.Pages
             }
         }
 
-        protected List<ProductoDto> ProductosBaseMostrados
+        protected List<ProductoCatalogoItem> ProductosBaseMostrados
         {
             get
             {
@@ -72,31 +90,35 @@ namespace CatalogoCafeteria.Pages
 
                 if (MenuDelDiaActual?.Detalles == null || MenuDelDiaActual.Detalles.Count == 0)
                 {
-                    return new List<ProductoDto>();
+                    return new List<ProductoCatalogoItem>();
                 }
 
                 return MenuDelDiaActual.Detalles
                     .Where(d => d.Disponible && d.Producto != null)
-                    .Select(d =>
-                    {
-                        var p = d.Producto!;
-                        return new ProductoDto
-                        {
-                            IdProducto = p.IdProducto,
-                            IdCategoria = p.IdCategoria,
-                            Nombre = p.Nombre,
-                            Descripcion = p.Descripcion,
-                            Precio = d.PrecioEspecial ?? p.Precio,
-                            ImagenUrl = p.ImagenUrl,
-                            Activo = p.Activo,
-                            Categoria = p.Categoria
-                        };
-                    })
+                    .Select(ProductoCatalogoItem.DesdeDetalleMenu)
                     .ToList();
             }
         }
 
-        protected List<ProductoDto> ProductosFiltrados
+        protected List<CategoriaDto> CategoriasMostradas
+        {
+            get
+            {
+                if (!SoloMenuDelDia || MenuDelDiaActual == null)
+                {
+                    return Categorias;
+                }
+
+                var ids = ProductosBaseMostrados
+                    .Select(p => p.IdCategoria)
+                    .Distinct()
+                    .ToHashSet();
+
+                return Categorias.Where(c => ids.Contains(c.IdCategoria)).ToList();
+            }
+        }
+
+        protected List<ProductoCatalogoItem> ProductosFiltrados
         {
             get
             {
@@ -145,7 +167,9 @@ namespace CatalogoCafeteria.Pages
                     categoriasTask,
                     menuTask);
 
-                Productos = await productosTask;
+                Productos = (await productosTask)
+                    .Select(ProductoCatalogoItem.DesdeProducto)
+                    .ToList();
                 Categorias = await categoriasTask;
 
                 if (CategoriaSeleccionada.HasValue &&
@@ -208,6 +232,7 @@ namespace CatalogoCafeteria.Pages
         protected async Task CambiarVistaMenuAsync(bool soloMenuDia)
         {
             SoloMenuDelDia = soloMenuDia;
+            CategoriaSeleccionada = null;
 
             if (SoloMenuDelDia && MenuDelDiaActual == null && !CargandoMenuDia)
             {
@@ -222,6 +247,7 @@ namespace CatalogoCafeteria.Pages
             if (DateOnly.TryParse(e.Value?.ToString(), out var nuevaFecha))
             {
                 FechaMenu = nuevaFecha;
+                CategoriaSeleccionada = null;
                 await CargarMenuDelDiaAsync(FechaMenu);
                 ActualizarUrl();
             }
@@ -299,7 +325,7 @@ namespace CatalogoCafeteria.Pages
                 CultureInfo.GetCultureInfo("es-MX"));
         }
 
-        private static bool CoincideConBusqueda(ProductoDto producto, string texto)
+        private static bool CoincideConBusqueda(ProductoCatalogoItem producto, string texto)
         {
             var busqueda = Normalizar(texto);
 

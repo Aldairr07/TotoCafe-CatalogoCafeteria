@@ -303,19 +303,7 @@
                                 <div class="menu-admin-item-catalogo @(seleccionado ? "seleccionado" : "")"
                                      @onclick="() => AlternarProducto(prod)">
                                     <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
-                                        @if (!string.IsNullOrWhiteSpace(prod.ImagenUrl))
-                                        {
-                                            <img src="@prod.ImagenUrl"
-                                                 alt="@prod.Nombre"
-                                                 class="menu-admin-miniatura"
-                                                 onerror="this.style.display='none'" />
-                                        }
-                                        else
-                                        {
-                                            <div class="menu-admin-miniatura menu-admin-sin-imagen">
-                                                <i class="bi bi-cup-hot" aria-hidden="true"></i>
-                                            </div>
-                                        }
+                                        <ProductoImagen Url="@prod.ImagenUrl" Alt="@prod.Nombre" CssClass="miniatura-producto" />
 
                                         <div class="min-w-0 flex-grow-1">
                                             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -430,19 +418,7 @@
                                 <div class="menu-admin-item-seleccionado @(!item.Disponible ? "no-disponible" : "")">
                                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                         <div class="d-flex align-items-center gap-2 min-w-0">
-                                            @if (!string.IsNullOrWhiteSpace(item.ImagenUrl))
-                                            {
-                                                <img src="@item.ImagenUrl"
-                                                     alt="@item.Nombre"
-                                                     class="menu-admin-miniatura"
-                                                     onerror="this.style.display='none'" />
-                                            }
-                                            else
-                                            {
-                                                <div class="menu-admin-miniatura menu-admin-sin-imagen">
-                                                    <i class="bi bi-cup-hot" aria-hidden="true"></i>
-                                                </div>
-                                            }
+                                            <ProductoImagen Url="@item.ImagenUrl" Alt="@item.Nombre" CssClass="miniatura-producto" />
 
                                             <div class="min-w-0">
                                                 <div class="fw-bold text-truncate">@item.Nombre</div>

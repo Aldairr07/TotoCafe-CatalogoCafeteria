@@ -75,19 +75,13 @@
 
 /* Tarjetas del catálogo cafetero */
 
-.catalogo-imagen,
-.catalogo-imagen-placeholder {
-    height: 205px;
+.catalogo-card ::deep .catalogo-imagen {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    max-height: 240px;
     object-fit: cover;
-}
-
-.catalogo-imagen-placeholder {
-    background: linear-gradient(135deg, var(--cafe-terciario), var(--cafe-fondo));
-    color: var(--cafe-acento);
-    font-size: 2.3rem;
-}
-
-.catalogo-imagen {
+    background: var(--cafe-fondo);
     transition: transform 0.35s ease;
 }
 
@@ -107,12 +101,25 @@
     border-color: var(--cafe-acento);
 }
 
-.catalogo-card:hover .catalogo-imagen {
+.catalogo-card:hover ::deep .catalogo-imagen {
     transform: scale(1.05);
 }
 
 .catalogo-card .card-title {
     color: var(--cafe-texto);
+}
+
+/* Resumen del menú del día */
+
+.menu-dia-banner {
+    background: linear-gradient(135deg, var(--cafe-acento-suave), var(--cafe-superficie));
+    border: 1px solid var(--cafe-acento);
+    border-radius: 0.85rem;
+    padding: 0.9rem 1.1rem;
+}
+
+.menu-dia-banner .bi-calendar2-check {
+    color: var(--cafe-primario);
 }
 
 /* En pantallas pequeñas los controles ocupan todo el ancho disponible */
@@ -136,9 +143,8 @@
         scroll-snap-align: start;
     }
 
-    .catalogo-imagen,
-    .catalogo-imagen-placeholder {
-        height: 170px;
+    .catalogo-card ::deep .catalogo-imagen {
+        max-height: 170px;
     }
 }
 
@@ -146,7 +152,7 @@
 
 @media (hover: none) {
     .catalogo-card:hover,
-    .catalogo-card:hover .catalogo-imagen {
+    .catalogo-card:hover ::deep .catalogo-imagen {
         transform: none;
     }
 }

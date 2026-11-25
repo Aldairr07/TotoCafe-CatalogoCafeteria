@@ -438,6 +438,27 @@ h1:focus {
     color: var(--cafe-acento-hover);
 }
 
+/* Precio especial del menú del día */
+.badge-precio-dia {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background-color: var(--cafe-primario);
+    color: #FFFDF9;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 0.25rem 0.6rem;
+    border-radius: 50rem;
+    text-transform: uppercase;
+}
+
+.precio-original {
+    color: var(--cafe-texto-suave);
+    text-decoration: line-through;
+    font-size: 0.9rem;
+}
+
 /* Gradiente espresso para paneles de marca */
 .cafe-gradiente-espresso {
     background:
@@ -575,3 +596,6 @@ code {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Miniatura de producto (tablas y listas de administraci�n) */
+.miniatura-producto { width: 48px; height: 48px; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--cafe-borde, #dee2e6); flex-shrink: 0; }

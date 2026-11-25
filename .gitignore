@@ -151,3 +151,8 @@ Thumbs.db
 ehthumbs.db
 desktop.ini
 *.log
+
+# =====================================================================
+# Imágenes subidas en ejecución (API)
+# =====================================================================
+CatalogoCafeteria.Api/wwwroot/[Ii]magenes/[Pp]roductos/

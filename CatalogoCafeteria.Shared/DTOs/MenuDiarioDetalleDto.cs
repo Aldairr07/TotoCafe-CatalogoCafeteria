@@ -14,7 +14,7 @@ namespace CatalogoCafeteria.Shared.DTOs
         public int IdMenu { get; set; }
 
         [Required(ErrorMessage = "El ID del producto es requerido.")]
-        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un producto válido.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un producto válido...")]
         public int IdProducto { get; set; }
 
         public bool Disponible { get; set; }

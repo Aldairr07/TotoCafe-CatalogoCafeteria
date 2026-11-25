@@ -1,5 +1,6 @@
 using CatalogoCafeteria.Models;
 using CatalogoCafeteria.Shared.DTOs;
+using Microsoft.AspNetCore.Components.Forms;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -185,7 +186,104 @@ namespace CatalogoCafeteria.Services
             }
         }
 
-        public async Task<(bool Exito, string Mensaje)> CrearProductoAsync(
+        // ===== Reglas de validación de imágenes (iguales a las de la API, T12) =====
+        public const long TamanoMaximoImagenBytes = 5 * 1024 * 1024; // 5 MB
+        public static readonly string[] TiposImagenPermitidos =
+            { "image/jpeg", "image/png", "image/webp" };
+        public static readonly string[] ExtensionesImagenPermitidas =
+            { ".jpg", ".jpeg", ".png", ".webp" };
+
+        /// <summary>Valida el archivo en el cliente. Devuelve null si es válido.</summary>
+        public static string? ValidarImagen(IBrowserFile archivo)
+        {
+            var extension = Path.GetExtension(archivo.Name).ToLowerInvariant();
+
+            if (!ExtensionesImagenPermitidas.Contains(extension) ||
+                !TiposImagenPermitidos.Contains(archivo.ContentType.ToLowerInvariant()))
+            {
+                return "Formato no permitido. Usa una imagen JPG, PNG o WEBP.";
+            }
+
+            if (archivo.Size == 0)
+            {
+                return "El archivo seleccionado está vacío.";
+            }
+
+            if (archivo.Size > TamanoMaximoImagenBytes)
+            {
+                return $"La imagen pesa {archivo.Size / 1024.0 / 1024.0:N1} MB y el máximo permitido es {TamanoMaximoImagenBytes / 1024 / 1024} MB.";
+            }
+
+            return null;
+        }
+
+        // POST api/Productos/{id}/imagen  (multipart/form-data, campo "archivo")
+        public async Task<(bool Exito, string Mensaje, string? ImagenUrl)> SubirImagenProductoAsync(
+            int idProducto,
+            IBrowserFile archivo)
+        {
+            var errorLocal = ValidarImagen(archivo);
+            if (errorLocal != null)
+            {
+                return (false, errorLocal, null);
+            }
+
+            try
+            {
+                using var contenido = new MultipartFormDataContent();
+                using var stream = archivo.OpenReadStream(TamanoMaximoImagenBytes);
+                var archivoContenido = new StreamContent(stream);
+                archivoContenido.Headers.ContentType =
+                    new System.Net.Http.Headers.MediaTypeHeaderValue(archivo.ContentType);
+                contenido.Add(archivoContenido, "archivo", archivo.Name);
+
+                var response = await _httpClient.PostAsync(
+                    $"api/Productos/{idProducto}/imagen",
+                    contenido);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var texto = await response.Content.ReadAsStringAsync();
+                    string? url = null;
+
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(texto);
+                        url = ObtenerTexto(doc.RootElement, "imagenUrl");
+                    }
+                    catch (JsonException) { }
+
+                    return (true, "Imagen actualizada correctamente.", url);
+                }
+
+                return response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized => (false, "Debes iniciar sesión para subir imágenes.", null),
+                    HttpStatusCode.Forbidden => (false, "No tienes permisos de administrador.", null),
+                    HttpStatusCode.NotFound => (false, await ExtraerMensajeErrorAsync(response,
+                        $"No se encontró el producto con ID {idProducto}."), null),
+                    HttpStatusCode.RequestEntityTooLarge => (false,
+                        "La imagen supera el tamaño máximo permitido por el servidor.", null),
+                    HttpStatusCode.BadRequest => (false, await ExtraerMensajeErrorAsync(response,
+                        "La imagen no cumple las validaciones."), null),
+                    _ => (false, $"No se pudo subir la imagen. Código HTTP: {(int)response.StatusCode}.", null)
+                };
+            }
+            catch (IOException)
+            {
+                return (false, "No se pudo leer el archivo seleccionado.", null);
+            }
+            catch (HttpRequestException)
+            {
+                return (false, "No se pudo establecer comunicación con la API.", null);
+            }
+            catch (TaskCanceledException)
+            {
+                return (false, "La solicitud tardó demasiado tiempo.", null);
+            }
+        }
+
+        public async Task<(bool Exito, string Mensaje, int? IdProducto)> CrearProductoAsync(
             ProductoDto producto)
         {
             try
@@ -198,17 +296,33 @@ namespace CatalogoCafeteria.Services
 
                 if (response.IsSuccessStatusCode)
                 {
-                    return (true, "Producto registrado correctamente.");
+                    int? idCreado = null;
+
+                    try
+                    {
+                        var texto = await response.Content.ReadAsStringAsync();
+                        using var doc = JsonDocument.Parse(texto);
+
+                        if (doc.RootElement.TryGetProperty("producto", out var prod) &&
+                            prod.ValueKind == JsonValueKind.Object)
+                        {
+                            var id = ObtenerEntero(prod, "id", "idProducto");
+                            if (id > 0) idCreado = id;
+                        }
+                    }
+                    catch (JsonException) { }
+
+                    return (true, "Producto registrado correctamente.", idCreado);
                 }
 
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    return (false, "Debes iniciar sesión para registrar productos.");
+                    return (false, "Debes iniciar sesión para registrar productos.", null);
                 }
 
                 if (response.StatusCode == HttpStatusCode.Forbidden)
                 {
-                    return (false, "No tienes permisos de administrador.");
+                    return (false, "No tienes permisos de administrador.", null);
                 }
 
                 if (response.StatusCode == HttpStatusCode.BadRequest)
@@ -216,21 +330,21 @@ namespace CatalogoCafeteria.Services
                     var errorValidacion = await ExtraerMensajeErrorAsync(
                         response,
                         "Los datos del producto no son válidos.");
-                    return (false, errorValidacion);
+                    return (false, errorValidacion, null);
                 }
 
                 return (false,
-                    $"No se pudo registrar el producto. Código HTTP: {(int)response.StatusCode}.");
+                    $"No se pudo registrar el producto. Código HTTP: {(int)response.StatusCode}.", null);
             }
             catch (HttpRequestException)
             {
                 return (false,
-                    "No se pudo establecer comunicación con la API.");
+                    "No se pudo establecer comunicación con la API.", null);
             }
             catch (TaskCanceledException)
             {
                 return (false,
-                    "La solicitud tardó demasiado tiempo.");
+                    "La solicitud tardó demasiado tiempo.", null);
             }
         }
 

@@ -1,4 +1,4 @@
-using CatalogoCafeteria.Services;
+﻿using CatalogoCafeteria.Services;
 using CatalogoCafeteria.Shared.DTOs;
 using Microsoft.AspNetCore.Components;
 using System.Globalization;
@@ -25,7 +25,16 @@ namespace CatalogoCafeteria.Pages
         [Inject]
         protected CatalogoService CatalogoService { get; set; } = default!;
 
+        [Inject]
+        protected MenuDiarioApiService MenuDiarioService { get; set; } = default!;
+
         protected ProductoDto? Producto { get; set; }
+
+        protected decimal PrecioOriginal { get; set; }
+
+        protected decimal PrecioActual { get; set; }
+
+        protected bool EsPrecioEspecial => PrecioOriginal != PrecioActual;
 
         protected bool Cargando { get; set; } = true;
 
@@ -50,15 +59,30 @@ namespace CatalogoCafeteria.Pages
             MensajeError = null;
             Producto = null;
             ProductoNoDisponible = false;
+            PrecioOriginal = 0;
+            PrecioActual = 0;
 
             try
             {
+                var vistaMenu = string.Equals(Vista, "menu", StringComparison.OrdinalIgnoreCase);
+                var fechaMenu = CatalogoRutas.ObtenerFecha(Fecha);
+
                 Producto = await CatalogoService
                     .ObtenerProductoPorIdAsync(Id);
 
                 if (Producto == null)
                 {
                     ProductoNoDisponible = true;
+                }
+                else
+                {
+                    PrecioOriginal = Producto.Precio;
+                    PrecioActual = Producto.Precio;
+
+                    if (vistaMenu)
+                    {
+                        await AplicarPrecioDelMenuAsync(fechaMenu);
+                    }
                 }
             }
             catch (HttpRequestException)
@@ -74,6 +98,31 @@ namespace CatalogoCafeteria.Pages
             finally
             {
                 Cargando = false;
+            }
+        }
+
+        private async Task AplicarPrecioDelMenuAsync(DateOnly fecha)
+        {
+            try
+            {
+                var resultado = await MenuDiarioService.ObtenerMenuPublicoPorFechaAsync(fecha);
+
+                if (!resultado.Exito || resultado.Menu == null)
+                {
+                    return;
+                }
+
+                var detalle = resultado.Menu.Detalles
+                    .FirstOrDefault(d => d.IdProducto == Id && d.Disponible);
+
+                if (detalle?.PrecioEspecial.HasValue == true)
+                {
+                    PrecioActual = detalle.PrecioEspecial.Value;
+                }
+            }
+            catch (Exception)
+            {
+                // Si falla la consulta del menú se conserva el precio habitual.
             }
         }
 

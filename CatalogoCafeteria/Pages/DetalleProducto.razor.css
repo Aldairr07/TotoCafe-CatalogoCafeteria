@@ -4,17 +4,13 @@
     min-height: 2.75rem;
 }
 
-.detalle-imagen {
+.detalle-imagen-wrap ::deep .detalle-imagen {
+    aspect-ratio: 4 / 3;
+    height: auto;
     max-height: 420px;
     object-fit: cover;
     border-radius: 1.1rem;
-}
-
-.detalle-imagen-placeholder {
-    height: 320px;
-    background: linear-gradient(135deg, var(--cafe-terciario), var(--cafe-fondo));
-    color: var(--cafe-acento);
-    font-size: 3rem;
+    background: var(--cafe-fondo);
 }
 
 ::deep .badge-categoria {
@@ -22,11 +18,7 @@
 }
 
 @media (max-width: 575.98px) {
-    .detalle-imagen {
+    .detalle-imagen-wrap ::deep .detalle-imagen {
         max-height: 260px;
-    }
-
-    .detalle-imagen-placeholder {
-        height: 220px;
     }
 }

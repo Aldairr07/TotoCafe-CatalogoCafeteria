@@ -28,4 +28,8 @@
 		<ProjectReference Include="..\CatalogoCafeteria.Shared\CatalogoCafeteria.Shared.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="wwwroot\Imagenes\Productos\" />
+	</ItemGroup>
+
 </Project>

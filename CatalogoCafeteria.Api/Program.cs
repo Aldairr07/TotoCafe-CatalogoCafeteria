@@ -1,3 +1,4 @@
+
 using CatalogoCafeteria.Api.Services;
 using CatalogoCafeteria.Api.Contracts.Repositories;
 using CatalogoCafeteria.Api.Contracts.Services;
@@ -12,12 +13,11 @@ using Microsoft.OpenApi;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
-
-
 builder.Services.AddScoped<JwtService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -27,7 +27,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "API para el menú diario y catálogo de productos",
     });
 
-    
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -53,8 +52,8 @@ builder.Services.AddCors(options =>
     {
         if (builder.Environment.IsDevelopment())
         {
-            // En desarrollo se permite cualquier origen para poder probar
-            // la app desde otros dispositivos de la red local (p. ej. el celular).
+            // En desarrollo se permite cualquier origen
+            // para probar desde otros dispositivos de la red local.
             policy.AllowAnyOrigin()
                   .AllowAnyMethod()
                   .AllowAnyHeader();
@@ -143,6 +142,7 @@ builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 
+// Registrar repositorios y servicios de menú diario
 builder.Services.AddScoped<IMenuDiarioRepository, MenuDiarioRepository>();
 builder.Services.AddScoped<IMenuDiarioService, MenuDiarioService>();
 
@@ -163,6 +163,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Configuración para servir imágenes desde wwwroot
+app.UseStaticFiles();
+
 app.UseCors("AllowBlazorWasm");
 
 // Autenticación antes de autorización
@@ -176,6 +179,7 @@ app.MapControllers();
 await IdentitySeeder.SeedAsync(
     app.Services,
     app.Configuration);
+
 await CatalogoSeeder.SeedAsync(app.Services);
 
 app.Run();
