@@ -22,4 +22,26 @@ Aplicación Web Progresiva desarrollada con **Blazor WebAssembly (.NET 8/9)** pa
 ## 🚀 Instalación y Ejecución Local
 1. Clonar el repositorio:
    ```bash
-   git clone [https://dev.azure.com/CuchoDevelopers/CatalogoCafeteria/_git/CatalogoCafeteria](https://dev.azure.com/CuchoDevelopers/CatalogoCafeteria/_git/CatalogoCafeteria)
+   git clone https://dev.azure.com/CuchoDevelopers/CatalogoCafeteria/_git/CatalogoCafeteria
+   ```
+
+---
+
+## 🌐 Configuración de la URL de la API por entorno
+
+Blazor WebAssembly carga automáticamente `wwwroot/appsettings.json` y luego `wwwroot/appsettings.{Entorno}.json`. La URL base de la API se controla mediante la clave `Api:BaseUrl`:
+
+* **Desarrollo (`Development`):** en `wwwroot/appsettings.json` el valor `Api:BaseUrl` se mantiene vacío (`""`). Con esto, `Program.cs` conserva la detección automática:
+  * En la misma computadora (`localhost` o `127.0.0.1`): apunta a `https://localhost:7265/`.
+  * Desde otro dispositivo en la red local (por ejemplo, un celular): apunta a `http://<IP-del-equipo>:5033/`.
+* **Producción (`Production`):** al publicar en modo `Release`, Blazor carga automáticamente `wwwroot/appsettings.Production.json`. Antes de desplegar (o como paso del pipeline de despliegue), cambia el valor de `Api:BaseUrl` por la URL real de la API desplegada (con barra `/` al final):
+
+  ```json
+  {
+    "Api": {
+      "BaseUrl": "https://tu-api-en-produccion.com/"
+    }
+  }
+  ```
+
+> No es necesario modificar `Program.cs` al cambiar de entorno.

@@ -130,6 +130,9 @@ FodyWeavers.xsd
 # =====================================================================
 appsettings.Development.json
 appsettings.Production.json
+# En Blazor WebAssembly, wwwroot/appsettings.Production.json no contiene secretos
+# y se versiona para definir la URL pública de la API en producción.
+!CatalogoCafeteria/wwwroot/appsettings.Production.json
 secrets.json
 
 # =====================================================================
@@ -155,4 +158,4 @@ desktop.ini
 # =====================================================================
 # Imágenes subidas en ejecución (API)
 # =====================================================================
-CatalogoCafeteria.Api/wwwroot/[Ii]magenes/[Pp]roductos/
+CatalogoCafeteria.Api/wwwroot/[Ii]magenes/[Pp]roductos/
