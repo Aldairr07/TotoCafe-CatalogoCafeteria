@@ -13,7 +13,6 @@ namespace CatalogoCafeteria.Shared.DTOs
         public DateOnly Fecha { get; set; }
 
         public bool Activo { get; set; }
-        public DateTime FechaCreacion { get; set; }
 
         [Required(ErrorMessage = "El usuario creador es requerido.")]
         [StringLength(128, ErrorMessage = "El ID del usuario no puede exceder 128 caracteres.")]
