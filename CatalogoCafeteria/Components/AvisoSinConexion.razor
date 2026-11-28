@@ -1,0 +1,56 @@
+﻿@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@if (!_enLinea)
+{
+    <div class="alert alert-warning text-center rounded-0 mb-0 py-2"
+         role="alert"
+         aria-live="assertive"
+         style="position: sticky; top: 0; z-index: 1100;">
+        Sin conexión. Algunos datos no están disponibles
+    </div>
+}
+
+@code {
+    private bool _enLinea = true;
+
+    private IJSObjectReference? _modulo;
+    private DotNetObjectReference<AvisoSinConexion>? _referenciaDotNet;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _modulo = await JS.InvokeAsync<IJSObjectReference>(
+            "import",
+            "./js/conexion.js");
+
+        _referenciaDotNet = DotNetObjectReference.Create(this);
+
+        _enLinea = await _modulo.InvokeAsync<bool>(
+            "iniciar",
+            _referenciaDotNet);
+
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task ActualizarEstadoConexion(bool enLinea)
+    {
+        _enLinea = enLinea;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_modulo is not null)
+        {
+            await _modulo.InvokeVoidAsync("detener");
+            await _modulo.DisposeAsync();
+        }
+
+        _referenciaDotNet?.Dispose();
+    }
+}
