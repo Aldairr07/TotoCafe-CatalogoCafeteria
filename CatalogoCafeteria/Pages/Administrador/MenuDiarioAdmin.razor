@@ -412,6 +412,14 @@
                     }
                     else
                     {
+                        @if (ProductosInactivosEnMenu.Any())
+                        {
+                            <div class="alert alert-warning small mb-2" role="alert">
+                                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+                                Estos productos están desactivados y se quitarán del menú al guardar:
+                                <strong>@string.Join(", ", ProductosInactivosEnMenu.Select(p => p.Nombre))</strong>.
+                            </div>
+                        }
                         <div class="menu-admin-lista-seleccionados flex-grow-1">
                             @foreach (var item in ProductosEnMenu)
                             {
@@ -421,7 +429,13 @@
                                             <ProductoImagen Url="@item.ImagenUrl" Alt="@item.Nombre" CssClass="miniatura-producto" />
 
                                             <div class="min-w-0">
-                                                <div class="fw-bold text-truncate">@item.Nombre</div>
+                                                <div class="fw-bold text-truncate">
+                                                    @item.Nombre
+                                                    @if (!item.ProductoActivo)
+                                                    {
+                                                        <span class="badge bg-danger ms-1">Inactivo</span>
+                                                    }
+                                                </div>
                                                 <div class="small text-muted">
                                                     @item.CategoriaNombre · Base: $@item.PrecioCatalogo.ToString("N2")
                                                 </div>

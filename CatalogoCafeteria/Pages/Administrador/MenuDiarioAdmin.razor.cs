@@ -22,7 +22,8 @@ public partial class MenuDiarioAdmin : ComponentBase
     protected List<ProductoDto> ProductosActivos { get; set; } = new();
 
     protected List<ItemMenuSeleccionado> ProductosEnMenu { get; set; } = new();
-
+    protected List<ItemMenuSeleccionado> ProductosInactivosEnMenu =>
+        ProductosEnMenu.Where(p => !p.ProductoActivo).ToList();
     protected bool MenuActivo { get; set; } = true;
 
     protected bool ExisteMenuEnServidor { get; set; }
@@ -218,7 +219,7 @@ public partial class MenuDiarioAdmin : ComponentBase
                     PrecioCatalogo = precioBase,
                     PrecioDia = precioDia > 0 ? precioDia : precioBase,
                     Disponible = d.Disponible,
-                    ProductoActivo = prodReferencia?.Activo ?? true
+                    ProductoActivo = prodReferencia?.Activo ?? true && (prodReferencia?.Categoria?.Activo ?? true)
                 };
             })
             .ToList();
@@ -298,9 +299,11 @@ public partial class MenuDiarioAdmin : ComponentBase
     {
         ErroresValidacion.Clear();
 
-        if (ProductosEnMenu.Count == 0)
+        if (!ProductosEnMenu.Any(p => p.ProductoActivo))
         {
-            ErroresValidacion.Add("Debes seleccionar al menos un producto activo para el menú del día.");
+            ErroresValidacion.Add(ProductosEnMenu.Count == 0
+                ? "Debes seleccionar al menos un producto activo para el menú del día."
+                : "Todos los productos del menú están desactivados. Agrega al menos un producto activo.");
         }
 
         var idsRepetidos = ProductosEnMenu
@@ -343,7 +346,11 @@ public partial class MenuDiarioAdmin : ComponentBase
 
         try
         {
+            // Los productos desactivados no se envían: la API rechazaría todo el menú
+            var quitados = ProductosInactivosEnMenu.Select(p => p.Nombre).ToList();
+
             var productosDto = ProductosEnMenu
+                .Where(p => p.ProductoActivo)
                 .Select(p => new MenuDiarioProductoDto
                 {
                     IdProducto = p.IdProducto,
@@ -371,11 +378,11 @@ public partial class MenuDiarioAdmin : ComponentBase
                         AplicarMenuCargado(resultado.Menu);
                     }
 
-                    MostrarMensaje(resultado.Mensaje, "success");
+                    MostrarMensaje(resultado.Mensaje + MensajeQuitados(quitados), "success");
                 }
                 else
                 {
-                    MostrarMensaje(resultado.Mensaje, "danger");
+                    MostrarMensaje(resultado.Mensaje + MensajeQuitados(quitados), "success");
                 }
             }
             else
@@ -461,7 +468,12 @@ public partial class MenuDiarioAdmin : ComponentBase
     {
         MensajeAlerta = null;
     }
-
+    private static string MensajeQuitados(List<string> quitados)
+    {
+        return quitados.Count > 0
+            ? $" Se quitaron por estar desactivados: {string.Join(", ", quitados)}."
+            : string.Empty;
+    }
     public class ItemMenuSeleccionado
     {
         public int IdProducto { get; set; }
