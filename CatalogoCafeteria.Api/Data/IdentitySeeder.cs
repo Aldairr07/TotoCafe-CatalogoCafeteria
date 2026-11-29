@@ -1,6 +1,12 @@
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using CatalogoCafeteria.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CatalogoCafeteria.Api.Data;
 
@@ -17,6 +23,7 @@ public static class IdentitySeeder
 
         await dbContext.Database.MigrateAsync();
 
+        // Crear categorías iniciales si no existen
         if (!await dbContext.Categorias.AnyAsync())
         {
             dbContext.Categorias.AddRange(
@@ -45,12 +52,14 @@ public static class IdentitySeeder
             await dbContext.SaveChangesAsync();
         }
 
+        // Obtener administradores de roles y usuarios
         var roleManager =
             scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
         var userManager =
             scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
+        // Crear roles iniciales
         string[] roles =
         {
             "Cliente",
@@ -84,21 +93,29 @@ public static class IdentitySeeder
             }
         }
 
-        var adminEmail =
-            configuration["SeedAdmin:Email"];
+        // Obtener credenciales desde User Secrets o variables de entorno
+        var adminEmail = configuration["SeedAdmin:Email"];
+        var adminPassword = configuration["SeedAdmin:Password"];
 
-        var adminPassword =
-            configuration["SeedAdmin:Password"];
-
+        // Verificar que existan las credenciales
         if (string.IsNullOrWhiteSpace(adminEmail) ||
             string.IsNullOrWhiteSpace(adminPassword))
         {
             return;
         }
 
+        // Validar longitud mínima de contraseña
+        if (adminPassword.Length < 8)
+        {
+            throw new InvalidOperationException(
+                "La contraseña del administrador debe tener al menos 8 caracteres.");
+        }
+
+        // Buscar administrador existente
         var adminUser =
             await userManager.FindByEmailAsync(adminEmail);
 
+        // Crear administrador si no existe
         if (adminUser == null)
         {
             adminUser = new ApplicationUser
@@ -124,7 +141,40 @@ public static class IdentitySeeder
                     $"No se pudo crear el administrador: {errors}");
             }
         }
+        else
+        {
+            // Comprobar si la contraseña coincide
+            var passwordCorrecto =
+                await userManager.CheckPasswordAsync(
+                    adminUser,
+                    adminPassword);
 
+            // Actualizar contraseña si es diferente
+            if (!passwordCorrecto)
+            {
+                var resetToken =
+                    await userManager.GeneratePasswordResetTokenAsync(
+                        adminUser);
+
+                var resetResult =
+                    await userManager.ResetPasswordAsync(
+                        adminUser,
+                        resetToken,
+                        adminPassword);
+
+                if (!resetResult.Succeeded)
+                {
+                    var errors = string.Join(
+                        ", ",
+                        resetResult.Errors.Select(e => e.Description));
+
+                    throw new InvalidOperationException(
+                        $"No se pudo actualizar la contraseña del administrador: {errors}");
+                }
+            }
+        }
+
+        // Asignar rol Administrador si todavía no lo tiene
         if (!await userManager.IsInRoleAsync(
                 adminUser,
                 "Administrador"))
@@ -146,3 +196,6 @@ public static class IdentitySeeder
         }
     }
 }
+
+
+
