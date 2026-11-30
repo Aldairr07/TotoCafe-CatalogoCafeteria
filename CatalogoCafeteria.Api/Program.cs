@@ -16,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<JwtService>();
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -147,6 +148,9 @@ builder.Services.AddScoped<IMenuDiarioRepository, MenuDiarioRepository>();
 builder.Services.AddScoped<IMenuDiarioService, MenuDiarioService>();
 
 var app = builder.Build();
+
+// Manejo global de excepciones no controladas en formato ProblemDetails
+app.UseExceptionHandler();
 
 // Configuración del entorno de desarrollo
 if (app.Environment.IsDevelopment())
