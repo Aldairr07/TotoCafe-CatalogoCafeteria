@@ -2,16 +2,21 @@
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Models;
 using CatalogoCafeteria.Shared.DTOs;
+using Microsoft.EntityFrameworkCore;
 
 namespace CatalogoCafeteria.Api.Services
 {
     public class MenuDiarioService : IMenuDiarioService
     {
         private readonly IMenuDiarioRepository _menuDiarioRepository;
+        private readonly ILogger<MenuDiarioService> _logger;
 
-        public MenuDiarioService(IMenuDiarioRepository menuDiarioRepository)
+        public MenuDiarioService(
+            IMenuDiarioRepository menuDiarioRepository,
+            ILogger<MenuDiarioService> logger)
         {
             this._menuDiarioRepository = menuDiarioRepository;
+            this._logger = logger;
         }
 
         public async Task<MenuDiario?> GetMenuPublicoByFechaAsync(DateOnly fecha)
@@ -48,7 +53,30 @@ namespace CatalogoCafeteria.Api.Services
                 }).ToList()
             };
 
-            await _menuDiarioRepository.CreateMenuAsync(menu);
+            try
+            {
+                await _menuDiarioRepository.CreateMenuAsync(menu);
+                _logger.LogInformation(
+                    "Menú diario creado correctamente para {Fecha} con {CantidadProductos} productos.",
+                    fecha,
+                    menu.Detalles.Count);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error de base de datos al crear el menú diario para {Fecha}.",
+                    fecha);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al crear el menú diario para {Fecha}.",
+                    fecha);
+                throw;
+            }
 
             return (await _menuDiarioRepository.GetMenuCompletoByFechaAsync(fecha))!;
         }
@@ -81,7 +109,30 @@ namespace CatalogoCafeteria.Api.Services
 
             menu.Activo = menuDto.Activo;
 
-            await _menuDiarioRepository.UpdateMenuAsync(menu, eliminados);
+            try
+            {
+                await _menuDiarioRepository.UpdateMenuAsync(menu, eliminados);
+                _logger.LogInformation(
+                    "Menú diario actualizado correctamente para {Fecha} ({CantidadProductos} productos).",
+                    fecha,
+                    menu.Detalles.Count);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error de base de datos al actualizar el menú diario para {Fecha}.",
+                    fecha);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al actualizar el menú diario para {Fecha}.",
+                    fecha);
+                throw;
+            }
 
             return (await _menuDiarioRepository.GetMenuCompletoByFechaAsync(fecha))!;
         }

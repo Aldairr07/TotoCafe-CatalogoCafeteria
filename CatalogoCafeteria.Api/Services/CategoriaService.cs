@@ -3,16 +3,21 @@ using CatalogoCafeteria.Api.Contracts.Repositories;
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Models;
 using CatalogoCafeteria.Shared.DTOs;
+using Microsoft.EntityFrameworkCore;
 
 namespace CatalogoCafeteria.Api.Services;
 
 public class CategoriaService : ICategoriaService
 {
     private readonly ICategoriaRepository _repository;
+    private readonly ILogger<CategoriaService> _logger;
 
-    public CategoriaService(ICategoriaRepository repository)
+    public CategoriaService(
+        ICategoriaRepository repository,
+        ILogger<CategoriaService> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task<Categoria?> GetCategoriaByIdAsync(int id)
@@ -51,7 +56,31 @@ public class CategoriaService : ICategoriaService
             Activo = true
         };
 
-        return await _repository.CrearCategoriaAsync(categoria);
+        try
+        {
+            var creada = await _repository.CrearCategoriaAsync(categoria);
+            _logger.LogInformation(
+                "Categoría creada correctamente: {CategoriaId} ({Nombre})",
+                creada.Id,
+                creada.Nombre);
+            return creada;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error de base de datos al crear la categoría '{Nombre}'.",
+                nombre);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error inesperado al crear la categoría '{Nombre}'.",
+                nombre);
+            throw;
+        }
     }
 
     public async Task<Categoria> ActualizarCategoriaAsync(
@@ -77,7 +106,31 @@ public class CategoriaService : ICategoriaService
         categoria.Descripcion = dto.Descripcion?.Trim();
         categoria.Orden = dto.Orden;
 
-        return await _repository.ActualizarCategoriaAsync(categoria);
+        try
+        {
+            var actualizada = await _repository.ActualizarCategoriaAsync(categoria);
+            _logger.LogInformation(
+                "Categoría actualizada correctamente: {CategoriaId} ({Nombre})",
+                actualizada.Id,
+                actualizada.Nombre);
+            return actualizada;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error de base de datos al actualizar la categoría {CategoriaId}.",
+                id);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error inesperado al actualizar la categoría {CategoriaId}.",
+                id);
+            throw;
+        }
     }
 
     public async Task<Categoria> DesactivarCategoriaAsync(int id)
@@ -92,7 +145,31 @@ public class CategoriaService : ICategoriaService
 
         categoria.Activo = false;
 
-        return await _repository.ActualizarCategoriaAsync(categoria);
+        try
+        {
+            var desactivada = await _repository.ActualizarCategoriaAsync(categoria);
+            _logger.LogInformation(
+                "Categoría desactivada correctamente: {CategoriaId} ({Nombre})",
+                desactivada.Id,
+                desactivada.Nombre);
+            return desactivada;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error de base de datos al desactivar la categoría {CategoriaId}.",
+                id);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error inesperado al desactivar la categoría {CategoriaId}.",
+                id);
+            throw;
+        }
     }
 
     private static void ValidarDatos(CategoriaDto dto)

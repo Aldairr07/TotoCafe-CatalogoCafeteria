@@ -2,6 +2,7 @@
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Api.Models;
 using CatalogoCafeteria.Shared.DTOs;
+using Microsoft.EntityFrameworkCore;
 
 namespace CatalogoCafeteria.Api.Services
 {
@@ -9,11 +10,16 @@ namespace CatalogoCafeteria.Api.Services
     {
         private readonly IProductoRepository _productoRepository;
         private readonly ICategoriaRepository _categoriaRepository;
+        private readonly ILogger<ProductoService> _logger;
 
-        public ProductoService(IProductoRepository productoRepository, ICategoriaRepository categoriaRepository)
+        public ProductoService(
+            IProductoRepository productoRepository,
+            ICategoriaRepository categoriaRepository,
+            ILogger<ProductoService> logger)
         {
             this._productoRepository = productoRepository;
             this._categoriaRepository = categoriaRepository;
+            this._logger = logger;
         }
 
         public async Task<Producto> CreateProductoAsync(ProductoDto producto)
@@ -42,7 +48,32 @@ namespace CatalogoCafeteria.Api.Services
                 Activo = true
             };
 
-            return await _productoRepository.CreateProductoAsync(product);
+            try
+            {
+                var creado = await _productoRepository.CreateProductoAsync(product);
+                _logger.LogInformation(
+                    "Producto creado correctamente: {ProductoId} ({Nombre})",
+                    creado.Id,
+                    creado.Nombre);
+                return creado;
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error de base de datos al crear el producto '{Nombre}' (Categoría {CategoriaId}).",
+                    product.Nombre,
+                    product.CategoriaId);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al guardar el nuevo producto '{Nombre}'.",
+                    product.Nombre);
+                throw;
+            }
         }
 
         public async Task<IEnumerable<Producto>> GetProductosPublicosAsync()
@@ -111,7 +142,31 @@ namespace CatalogoCafeteria.Api.Services
             productoExistente.CategoriaId = productoDto.IdCategoria;
             productoExistente.Activo = productoDto.Activo;
 
-            return await _productoRepository.UpdateProductoAsync(productoExistente);
+            try
+            {
+                var actualizado = await _productoRepository.UpdateProductoAsync(productoExistente);
+                _logger.LogInformation(
+                    "Producto actualizado correctamente: {ProductoId} ({Nombre})",
+                    actualizado.Id,
+                    actualizado.Nombre);
+                return actualizado;
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error de base de datos al actualizar el producto {ProductoId}.",
+                    id);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al actualizar el producto {ProductoId}.",
+                    id);
+                throw;
+            }
         }
 
         public async Task<Producto> DesactivarProductoAsync(int id)
@@ -131,7 +186,31 @@ namespace CatalogoCafeteria.Api.Services
             // Aplicar baja lógica sin eliminar físicamente el registro
             productoExistente.Activo = false;
 
-            return await _productoRepository.UpdateProductoAsync(productoExistente);
+            try
+            {
+                var desactivado = await _productoRepository.UpdateProductoAsync(productoExistente);
+                _logger.LogInformation(
+                    "Producto desactivado correctamente: {ProductoId} ({Nombre})",
+                    desactivado.Id,
+                    desactivado.Nombre);
+                return desactivado;
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error de base de datos al desactivar el producto {ProductoId}.",
+                    id);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al desactivar el producto {ProductoId}.",
+                    id);
+                throw;
+            }
         }
 
         private static void ValidarDatosProducto(ProductoDto producto)
