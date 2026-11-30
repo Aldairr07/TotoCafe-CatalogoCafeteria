@@ -1,0 +1,126 @@
+﻿
+/* Panel de administración */
+
+.panel-admin {
+    --admin-cafe: #6f4e37;
+    --admin-cafe-oscuro: #40291d;
+    --admin-cafe-claro: #efe2d3;
+}
+
+/* Bienvenida */
+
+.admin-bienvenida {
+    padding: 2.5rem;
+    border-radius: 20px;
+    background: linear-gradient( 120deg, var(--admin-cafe-oscuro), var(--admin-cafe) );
+    color: #ffffff;
+}
+
+    .admin-bienvenida h1 {
+        font-size: clamp(1.6rem, 3vw, 2.3rem);
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .admin-bienvenida p {
+        color: #f0dfd2;
+        max-width: 680px;
+        line-height: 1.7;
+    }
+
+.admin-etiqueta {
+    color: #f4cc9b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+/* Tarjetas */
+
+.admin-tarjeta {
+    border: 1px solid rgba(140, 110, 85, 0.2);
+    border-radius: 18px;
+    background: var(--bs-body-bg, #ffffff);
+    color: var(--bs-body-color, #30251e);
+    box-shadow: 0 4px 16px rgba(60, 40, 25, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .admin-tarjeta:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(60, 40, 25, 0.12);
+    }
+
+    .admin-tarjeta h3 {
+        font-weight: 700;
+    }
+
+/* Iconos */
+
+.admin-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: var(--admin-cafe-claro);
+    color: var(--admin-cafe);
+}
+
+    .admin-icono svg {
+        width: 27px;
+        height: 27px;
+    }
+
+/* Botones y enlaces */
+
+.admin-boton {
+    background-color: var(--admin-cafe);
+    border-color: var(--admin-cafe);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+}
+
+    .admin-boton:hover,
+    .admin-boton:focus-visible {
+        background-color: var(--admin-cafe-oscuro);
+        border-color: var(--admin-cafe-oscuro);
+        color: #ffffff;
+    }
+
+.admin-enlace-secundario {
+    color: var(--bs-body-color, #6f4e37);
+    font-size: 0.88rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Pantallas pequeñas */
+
+@media (max-width: 575px) {
+    .admin-bienvenida {
+        padding: 1.5rem;
+        border-radius: 15px;
+    }
+
+        .admin-bienvenida p {
+            font-size: 0.92rem;
+        }
+
+    .admin-tarjeta {
+        border-radius: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-tarjeta {
+        transition: none;
+    }
+
+        .admin-tarjeta:hover {
+            transform: none;
+        }
+}
