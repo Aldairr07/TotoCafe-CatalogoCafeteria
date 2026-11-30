@@ -20,13 +20,16 @@ namespace CatalogoCafeteria.Api.Controllers
     {
         private readonly IProductoService _productoService;
         private readonly IWebHostEnvironment _environment;
+        private readonly ILogger<ProductosController> _logger;
 
         public ProductosController(
             IProductoService productoService,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            ILogger<ProductosController> logger)
         {
             _productoService = productoService;
             _environment = environment;
+            _logger = logger;
         }
 
         // 1. CATÁLOGO PÚBLICO
@@ -281,6 +284,10 @@ namespace CatalogoCafeteria.Api.Controllers
         {
             if (archivo == null || archivo.Length == 0)
             {
+                _logger.LogWarning(
+                    "Imagen rechazada para producto {ProductoId}: archivo nulo o vacío.",
+                    id);
+
                 return BadRequest(new
                 {
                     mensaje = "Debes seleccionar una imagen."
@@ -291,6 +298,12 @@ namespace CatalogoCafeteria.Api.Controllers
 
             if (archivo.Length > maximoBytes)
             {
+                _logger.LogWarning(
+                    "Imagen rechazada para producto {ProductoId}: tamaño {TamanoBytes} bytes supera el máximo de {MaximoBytes} bytes.",
+                    id,
+                    archivo.Length,
+                    maximoBytes);
+
                 return BadRequest(new
                 {
                     mensaje = "La imagen no puede superar los 5 MB."
@@ -302,6 +315,10 @@ namespace CatalogoCafeteria.Api.Controllers
 
             if (producto == null)
             {
+                _logger.LogWarning(
+                    "Imagen rechazada: no existe el producto con ID {ProductoId}.",
+                    id);
+
                 return NotFound(new
                 {
                     mensaje = $"No existe el producto con ID {id}."
@@ -326,6 +343,12 @@ namespace CatalogoCafeteria.Api.Controllers
                     mimeEsperado,
                     StringComparison.OrdinalIgnoreCase))
             {
+                _logger.LogWarning(
+                    "Imagen rechazada para producto {ProductoId}: formato no permitido (extensión '{Extension}', ContentType '{ContentType}').",
+                    id,
+                    extension,
+                    archivo.ContentType);
+
                 return BadRequest(new
                 {
                     mensaje = "Formato no permitido. Utiliza JPG, PNG o WebP."
@@ -374,6 +397,11 @@ namespace CatalogoCafeteria.Api.Controllers
 
                 if (!imagenValida)
                 {
+                    _logger.LogWarning(
+                        "Imagen rechazada para producto {ProductoId}: el contenido binario no corresponde a la extensión '{Extension}'.",
+                        id,
+                        extension);
+
                     return BadRequest(new
                     {
                         mensaje = "El contenido no corresponde a una imagen válida."
@@ -426,6 +454,11 @@ namespace CatalogoCafeteria.Api.Controllers
                         id,
                         productoDto);
 
+                _logger.LogInformation(
+                    "Imagen actualizada correctamente para producto {ProductoId}: {ImagenUrl}",
+                    actualizado.Id,
+                    actualizado.ImagenUrl);
+
                 return Ok(new
                 {
                     mensaje = "Imagen del producto actualizada correctamente.",
@@ -439,6 +472,10 @@ namespace CatalogoCafeteria.Api.Controllers
                 if (System.IO.File.Exists(rutaFisica))
                     System.IO.File.Delete(rutaFisica);
 
+                _logger.LogWarning(
+                    "Imagen descartada: no se encontró el producto {ProductoId} al actualizar.",
+                    id);
+
                 return NotFound(new
                 {
                     mensaje = "No se encontró el producto."
@@ -449,15 +486,25 @@ namespace CatalogoCafeteria.Api.Controllers
                 if (System.IO.File.Exists(rutaFisica))
                     System.IO.File.Delete(rutaFisica);
 
+                _logger.LogWarning(
+                    "Imagen rechazada para producto {ProductoId} por validación: {Mensaje}",
+                    id,
+                    ex.Message);
+
                 return BadRequest(new
                 {
                     mensaje = ex.Message
                 });
             }
-            catch
+            catch (Exception ex)
             {
                 if (System.IO.File.Exists(rutaFisica))
                     System.IO.File.Delete(rutaFisica);
+
+                _logger.LogError(
+                    ex,
+                    "Error inesperado al guardar la imagen del producto {ProductoId}.",
+                    id);
 
                 throw;
             }
