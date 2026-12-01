@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="CatalogoCafeteria.Api/CatalogoCafeteria.Api.csproj" />
   <Project Path="CatalogoCafeteria.Shared/CatalogoCafeteria.Shared.csproj" Id="f15682ce-b62c-409d-970d-61f214af2781" />
+  <Project Path="CatalogoCafeteria.Tests/CatalogoCafeteria.Tests.csproj" Id="82c30af7-193b-49de-85b1-5e676acaae75" />
   <Project Path="CatalogoCafeteria/CatalogoCafeteria.csproj" />
 </Solution>
