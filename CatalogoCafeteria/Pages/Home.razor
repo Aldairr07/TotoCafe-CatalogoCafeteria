@@ -1,5 +1,5 @@
 ﻿@page "/"
-@using System.Security.Claims
+@using CatalogoCafeteria.Helpers
 
 <PageTitle>Bienvenida</PageTitle>
 
@@ -12,12 +12,10 @@
             <Authorized Context="authState">
 
                 <h1 class="display-5 cafe-titulo mb-3">
-                    ¡Bienvenido de nuevo!
+                    ¡Bienvenido de nuevo, @UsuarioDisplay.ObtenerNombre(authState.User)!
                 </h1>
 
                 <p class="lead home-hero-texto">
-                    Has iniciado sesión como
-                    <strong>@(authState.User.FindFirst(ClaimTypes.Email)?.Value ?? "usuario")</strong>.
                     Explora los cafés y platillos que la cafetería
                     prepara para ti hoy.
                 </p>

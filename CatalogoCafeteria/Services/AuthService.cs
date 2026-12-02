@@ -10,6 +10,9 @@ namespace CatalogoCafeteria.Services;
 
 public class AuthService
 {
+    private const string MensajeSinConexion =
+        "No fue posible comunicarse con el servidor. Inténtalo nuevamente.";
+
     private readonly HttpClient _httpClient;
     private readonly JwtAuthenticationStateProvider
         _authenticationStateProvider;
@@ -27,15 +30,35 @@ public class AuthService
     public async Task<(bool Exito, string Mensaje)> LoginAsync(
         LoginDto login)
     {
-        var response = await _httpClient.PostAsJsonAsync(
-            "api/Auth/login",
-            login);
+        HttpResponseMessage response;
 
-        if (!response.IsSuccessStatusCode)
+        try
+        {
+            response = await _httpClient.PostAsJsonAsync(
+                "api/Auth/login",
+                login);
+        }
+        catch (Exception ex)
+            when (ex is HttpRequestException or TaskCanceledException)
         {
             return (
                 false,
-                "Correo o contraseña incorrectos.");
+                MensajeSinConexion);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var mensajePorDefecto =
+                response.StatusCode is System.Net.HttpStatusCode.BadRequest
+                    or System.Net.HttpStatusCode.Unauthorized
+                    ? "Correo o contraseña incorrectos."
+                    : "No se pudo iniciar sesión. Inténtalo nuevamente.";
+
+            var mensajeError = await LeerMensajeErrorAsync(
+                response,
+                mensajePorDefecto);
+
+            return (false, mensajeError);
         }
 
         var resultado = await response.Content
@@ -76,24 +99,23 @@ public class AuthService
                 "api/Auth/google",
                 new GoogleLoginDto { Credential = credential });
         }
-        catch (Exception)
+        catch (Exception ex)
+            when (ex is HttpRequestException or TaskCanceledException)
         {
-            return (
-                false,
-                "No se pudo conectar con el servidor de autenticación.");
+            return (false, MensajeSinConexion);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var mensajeError = await LeerMensajeErrorAsync(
+                response,
+                "No se pudo iniciar sesión con Google. Verifica tu cuenta y la configuración del servidor.");
+
+            return (false, mensajeError);
         }
 
         var resultado = await response.Content
             .ReadFromJsonAsync<LoginResponseDto>();
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var mensajeError = !string.IsNullOrWhiteSpace(resultado?.Mensaje)
-                ? resultado.Mensaje
-                : "No se pudo iniciar sesión con Google. Verifica tu cuenta y la configuración del servidor.";
-
-            return (false, mensajeError);
-        }
 
         if (resultado == null ||
             string.IsNullOrWhiteSpace(resultado.Token))
@@ -168,6 +190,30 @@ public class AuthService
     {
         await _authenticationStateProvider
             .CerrarSesionAsync();
+    }
+
+    // Lee el mensaje que envía la API cuando la petición no fue exitosa.
+    // Si la respuesta no trae un mensaje o no es JSON, usa el texto por defecto.
+    private static async Task<string> LeerMensajeErrorAsync(
+        HttpResponseMessage response,
+        string mensajePorDefecto)
+    {
+        try
+        {
+            var respuesta = await response.Content
+                .ReadFromJsonAsync<LoginResponseDto>();
+
+            if (!string.IsNullOrWhiteSpace(respuesta?.Mensaje))
+            {
+                return respuesta.Mensaje;
+            }
+        }
+        catch (Exception)
+        {
+            // La API puede responder con un cuerpo que no sea JSON.
+        }
+
+        return mensajePorDefecto;
     }
 
     private sealed class RegistroRespuesta
