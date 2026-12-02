@@ -223,6 +223,39 @@
     max-width: 100%;
 }
 
+.login-accesos {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--cafe-borde);
+    text-align: center;
+}
+
+.login-enlace {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--cafe-texto-suave);
+}
+
+.login-enlace a {
+    font-weight: 600;
+}
+
+.login-enlace-catalogo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--cafe-texto-suave);
+    text-decoration: none;
+}
+
+.login-enlace-catalogo:hover {
+    color: var(--cafe-primario);
+    text-decoration: underline;
+}
+
 /* ---------- Responsive: se apila en pantallas menores ---------- */
 
 @media (max-width: 991.98px) {

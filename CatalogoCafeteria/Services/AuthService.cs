@@ -111,11 +111,70 @@ public class AuthService
             "Inicio de sesión con Google correcto.");
     }
 
+    // Registro de clientes
+    public async Task<(bool Exito, string Mensaje)> RegistrarAsync(
+        RegistroDto registro)
+    {
+        HttpResponseMessage response;
+
+        try
+        {
+            response = await _httpClient.PostAsJsonAsync(
+                "api/Auth/registro",
+                registro);
+        }
+        catch (Exception)
+        {
+            return (
+                false,
+                "No se pudo conectar con el servidor. Verifica tu conexión e intenta nuevamente.");
+        }
+
+        RegistroRespuesta? resultado = null;
+
+        try
+        {
+            resultado = await response.Content
+                .ReadFromJsonAsync<RegistroRespuesta>();
+        }
+        catch (Exception)
+        {
+            // Algunos errores del servidor pueden no devolver un cuerpo JSON.
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var mensaje = string.IsNullOrWhiteSpace(resultado?.Mensaje)
+                ? "No se pudo completar el registro."
+                : resultado!.Mensaje!;
+
+            if (resultado?.Errores is { Count: > 0 })
+            {
+                mensaje += " " + string.Join(" ", resultado.Errores);
+            }
+
+            return (false, mensaje);
+        }
+
+        return (
+            true,
+            string.IsNullOrWhiteSpace(resultado?.Mensaje)
+                ? "Cuenta creada correctamente."
+                : resultado!.Mensaje!);
+    }
+
     // Cerrar sesión
     public async Task LogoutAsync()
     {
         await _authenticationStateProvider
             .CerrarSesionAsync();
+    }
+
+    private sealed class RegistroRespuesta
+    {
+        public string? Mensaje { get; set; }
+
+        public List<string>? Errores { get; set; }
     }
 }
 

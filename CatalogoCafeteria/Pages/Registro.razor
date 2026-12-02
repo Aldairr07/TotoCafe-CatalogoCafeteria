@@ -1,0 +1,239 @@
+@page "/registro"
+@layout CatalogoCafeteria.Layout.LoginLayout
+@using CatalogoCafeteria.Models
+@using CatalogoCafeteria.Services
+@using CatalogoCafeteria.Shared.DTOs
+
+@inject AuthService AuthService
+
+<div class="registro-envoltura">
+
+    <!-- Panel de marca (izquierda en escritorio, arriba en móvil) -->
+    <aside class="registro-marca cafe-gradiente-espresso">
+        <div class="registro-marca-contenido">
+            <div class="registro-marca-taza">
+                <div class="registro-vapor" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <span class="registro-marca-icono bi bi-cup-hot-fill" aria-hidden="true"></span>
+            </div>
+
+            <h1 class="registro-marca-titulo">Cafetería</h1>
+            <p class="registro-marca-frase">Crea tu cuenta y disfruta cada taza.</p>
+
+            <ul class="registro-marca-puntos">
+                <li>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
+                    Catálogo siempre actualizado
+                </li>
+                <li>
+                    <i class="bi bi-wifi-off" aria-hidden="true"></i>
+                    Funciona sin conexión
+                </li>
+                <li>
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    Acceso seguro
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Panel del formulario -->
+    <section class="registro-formulario">
+        <div class="registro-caja">
+
+            @if (registroExitoso)
+            {
+                <div class="registro-exito">
+                    <div class="registro-exito-icono">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                    </div>
+
+                    <h2 class="cafe-titulo">¡Cuenta creada!</h2>
+                    <p class="registro-exito-texto">@mensaje</p>
+                    <p class="registro-exito-ayuda">
+                        Ya puedes iniciar sesión con tu correo y contraseña.
+                    </p>
+
+                    <a href="/login" class="btn btn-primary w-100 registro-boton-enviar">
+                        <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>
+                        <span>Ir a iniciar sesión</span>
+                    </a>
+                </div>
+            }
+            else
+            {
+                <header class="registro-caja-encabezado">
+                    <h2 class="cafe-titulo">Crea tu cuenta</h2>
+                    <p class="registro-caja-subtitulo">
+                        Regístrate para ver el catálogo de la cafetería.
+                    </p>
+                </header>
+
+                <EditForm Model="@registro"
+                          OnValidSubmit="Registrar"
+                          class="registro-form">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label" for="registro-nombre">Nombre completo</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                            </span>
+                            <InputText id="registro-nombre"
+                                       class="form-control"
+                                       placeholder="Tu nombre"
+                                       autocomplete="name"
+                                       @bind-Value="registro.NombreCompleto" />
+                        </div>
+                        <ValidationMessage For="@(() => registro.NombreCompleto)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="registro-correo">Correo electrónico</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>
+                            </span>
+                            <InputText id="registro-correo"
+                                       type="email"
+                                       class="form-control"
+                                       placeholder="tucorreo@ejemplo.com"
+                                       autocomplete="email"
+                                       @bind-Value="registro.Email" />
+                        </div>
+                        <ValidationMessage For="@(() => registro.Email)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="registro-contrasena">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-lock" aria-hidden="true"></i>
+                            </span>
+                            <InputText id="registro-contrasena"
+                                       type="@(mostrarPassword ? "text" : "password")"
+                                       class="form-control"
+                                       placeholder="Mínimo 8 caracteres"
+                                       autocomplete="new-password"
+                                       @bind-Value="registro.Password" />
+                            <button type="button"
+                                    class="btn registro-ver-password"
+                                    title="@(mostrarPassword ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                    aria-label="Mostrar u ocultar contraseña"
+                                    @onclick="() => mostrarPassword = !mostrarPassword">
+                                <i class="bi @(mostrarPassword ? "bi-eye-slash-fill" : "bi-eye-fill")"
+                                   aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <ValidationMessage For="@(() => registro.Password)" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="registro-confirmar">Confirmar contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                            </span>
+                            <InputText id="registro-confirmar"
+                                       type="@(mostrarConfirmacion ? "text" : "password")"
+                                       class="form-control"
+                                       placeholder="Repite tu contraseña"
+                                       autocomplete="new-password"
+                                       @bind-Value="registro.ConfirmarPassword" />
+                            <button type="button"
+                                    class="btn registro-ver-password"
+                                    title="@(mostrarConfirmacion ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                    aria-label="Mostrar u ocultar confirmación de contraseña"
+                                    @onclick="() => mostrarConfirmacion = !mostrarConfirmacion">
+                                <i class="bi @(mostrarConfirmacion ? "bi-eye-slash-fill" : "bi-eye-fill")"
+                                   aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <ValidationMessage For="@(() => registro.ConfirmarPassword)" />
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(mensaje))
+                    {
+                        <div class="alert alert-danger mb-4" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                            @mensaje
+                        </div>
+                    }
+
+                    <button class="btn btn-primary w-100 registro-boton-enviar"
+                            type="submit"
+                            disabled="@procesando">
+                        @if (procesando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"
+                                  aria-hidden="true"></span>
+                            <span>Creando cuenta...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-person-plus me-2" aria-hidden="true"></i>
+                            <span>Registrarme</span>
+                        }
+                    </button>
+                </EditForm>
+
+                <p class="registro-enlace">
+                    ¿Ya tienes una cuenta?
+                    <a href="/login">Inicia sesión</a>
+                </p>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private RegistroClienteDto registro = new();
+    private bool procesando;
+    private bool mostrarPassword;
+    private bool mostrarConfirmacion;
+    private bool registroExitoso;
+    private string mensaje = string.Empty;
+
+    private async Task Registrar()
+    {
+        if (procesando)
+            return;
+
+        procesando = true;
+        mensaje = string.Empty;
+
+        try
+        {
+            var dto = new RegistroDto
+            {
+                NombreCompleto = registro.NombreCompleto.Trim(),
+                Email = registro.Email.Trim(),
+                Password = registro.Password
+            };
+
+            var (exito, mensajeRespuesta) = await AuthService.RegistrarAsync(dto);
+
+            if (exito)
+            {
+                registroExitoso = true;
+                mensaje = mensajeRespuesta;
+            }
+            else
+            {
+                mensaje = mensajeRespuesta;
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo completar el registro. Verifica tus datos e intenta nuevamente.";
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+}
