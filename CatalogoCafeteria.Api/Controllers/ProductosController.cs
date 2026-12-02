@@ -2,6 +2,7 @@
 using CatalogoCafeteria.Api.Contracts.Services;
 using CatalogoCafeteria.Shared.Constants;
 using CatalogoCafeteria.Shared.DTOs;
+using CatalogoCafeteria.Api.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -282,31 +283,18 @@ namespace CatalogoCafeteria.Api.Controllers
             int id,
             IFormFile archivo)
         {
-            if (archivo == null || archivo.Length == 0)
+            var validacion = await ValidadorImagenProducto.ValidarAsync(archivo);
+
+            if (!validacion.EsValida)
             {
                 _logger.LogWarning(
-                    "Imagen rechazada para producto {ProductoId}: archivo nulo o vacío.",
-                    id);
-
-                return BadRequest(new
-                {
-                    mensaje = "Debes seleccionar una imagen."
-                });
-            }
-
-            const long maximoBytes = 5 * 1024 * 1024;
-
-            if (archivo.Length > maximoBytes)
-            {
-                _logger.LogWarning(
-                    "Imagen rechazada para producto {ProductoId}: tamaño {TamanoBytes} bytes supera el máximo de {MaximoBytes} bytes.",
+                    "Imagen rechazada para producto {ProductoId}: {Detalle}",
                     id,
-                    archivo.Length,
-                    maximoBytes);
+                    validacion.Detalle);
 
                 return BadRequest(new
                 {
-                    mensaje = "La imagen no puede superar los 5 MB."
+                    mensaje = validacion.Mensaje
                 });
             }
 
@@ -325,89 +313,7 @@ namespace CatalogoCafeteria.Api.Controllers
                 });
             }
 
-            var extension =
-                Path.GetExtension(archivo.FileName).ToLowerInvariant();
-
-            var formatosPermitidos = new Dictionary<string, string>
-            {
-                { ".jpg", "image/jpeg" },
-                { ".jpeg", "image/jpeg" },
-                { ".png", "image/png" },
-                { ".webp", "image/webp" }
-            };
-
-            if (!formatosPermitidos.TryGetValue(
-                    extension, out var mimeEsperado) ||
-                !string.Equals(
-                    archivo.ContentType,
-                    mimeEsperado,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning(
-                    "Imagen rechazada para producto {ProductoId}: formato no permitido (extensión '{Extension}', ContentType '{ContentType}').",
-                    id,
-                    extension,
-                    archivo.ContentType);
-
-                return BadRequest(new
-                {
-                    mensaje = "Formato no permitido. Utiliza JPG, PNG o WebP."
-                });
-            }
-
-            byte[] encabezado = new byte[12];
-
-            await using (var stream = archivo.OpenReadStream())
-            {
-                int bytesLeidos =
-                    await stream.ReadAsync(encabezado.AsMemory());
-
-                bool imagenValida = extension switch
-                {
-                    ".jpg" or ".jpeg" =>
-                        bytesLeidos >= 3 &&
-                        encabezado[0] == 0xFF &&
-                        encabezado[1] == 0xD8 &&
-                        encabezado[2] == 0xFF,
-
-                    ".png" =>
-                        bytesLeidos >= 8 &&
-                        encabezado[0] == 0x89 &&
-                        encabezado[1] == 0x50 &&
-                        encabezado[2] == 0x4E &&
-                        encabezado[3] == 0x47 &&
-                        encabezado[4] == 0x0D &&
-                        encabezado[5] == 0x0A &&
-                        encabezado[6] == 0x1A &&
-                        encabezado[7] == 0x0A,
-
-                    ".webp" =>
-                        bytesLeidos >= 12 &&
-                        encabezado[0] == (byte)'R' &&
-                        encabezado[1] == (byte)'I' &&
-                        encabezado[2] == (byte)'F' &&
-                        encabezado[3] == (byte)'F' &&
-                        encabezado[8] == (byte)'W' &&
-                        encabezado[9] == (byte)'E' &&
-                        encabezado[10] == (byte)'B' &&
-                        encabezado[11] == (byte)'P',
-
-                    _ => false
-                };
-
-                if (!imagenValida)
-                {
-                    _logger.LogWarning(
-                        "Imagen rechazada para producto {ProductoId}: el contenido binario no corresponde a la extensión '{Extension}'.",
-                        id,
-                        extension);
-
-                    return BadRequest(new
-                    {
-                        mensaje = "El contenido no corresponde a una imagen válida."
-                    });
-                }
-            }
+            var extension = validacion.Extension;
 
             string raizWeb = _environment.WebRootPath
                 ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
