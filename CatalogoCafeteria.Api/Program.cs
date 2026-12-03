@@ -90,6 +90,7 @@ builder.Services
         options.Password.RequireNonAlphanumeric = false;
     })
     .AddRoles<ApplicationRole>()
+  
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
