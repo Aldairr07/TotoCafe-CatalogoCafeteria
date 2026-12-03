@@ -18,18 +18,15 @@ public class AuthController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtService _jwtService;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         JwtService jwtService,
-        IConfiguration configuration,
-        ILogger<AuthController> logger)
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _jwtService = jwtService;
         _configuration = configuration;
-        _logger = logger;
     }
 
     // REGISTRO DE USUARIOS
@@ -44,10 +41,6 @@ public class AuthController : ControllerBase
 
         if (usuarioExistente != null)
         {
-            _logger.LogWarning(
-                "Intento de registro con correo ya existente: {Email}",
-                email);
-
             return BadRequest(new
             {
                 mensaje = "Ya existe un usuario registrado con este correo."
@@ -69,11 +62,6 @@ public class AuthController : ControllerBase
 
         if (!resultado.Succeeded)
         {
-            _logger.LogWarning(
-                "No se pudo registrar el usuario {Email}. Códigos: {Errores}",
-                email,
-                string.Join(", ", resultado.Errors.Select(e => e.Code)));
-
             return BadRequest(new
             {
                 mensaje = "No se pudo registrar el usuario.",
@@ -88,10 +76,6 @@ public class AuthController : ControllerBase
 
         if (!resultadoRol.Succeeded)
         {
-            _logger.LogError(
-                "No se pudo asignar el rol Cliente al usuario {Email}. Se revierte el registro.",
-                email);
-
             await _userManager.DeleteAsync(usuario);
 
             return BadRequest(new
@@ -100,8 +84,6 @@ public class AuthController : ControllerBase
                 errores = resultadoRol.Errors.Select(e => e.Description)
             });
         }
-
-        _logger.LogInformation("Usuario registrado correctamente: {Email}", email);
 
         return Ok(new
         {
@@ -114,29 +96,15 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Login(
         [FromBody] LoginDto dto)
     {
-        var email = dto.Email.Trim();
-
         var usuario =
-            await _userManager.FindByEmailAsync(email);
+            await _userManager.FindByEmailAsync(dto.Email.Trim());
 
         if (usuario == null)
         {
-            _logger.LogWarning(
-                "Inicio de sesión fallido: usuario no encontrado para {Email}",
-                email);
-
             return Unauthorized(new
             {
                 mensaje = "Correo o contraseña incorrectos."
             });
-        }
-
-        if (await _userManager.IsLockedOutAsync(usuario))
-        {
-            _logger.LogWarning(
-                "Intento de inicio de sesión en cuenta bloqueada para {Email}. Bloqueo hasta {LockoutEnd}",
-                email,
-                usuario.LockoutEnd);
         }
 
         var passwordCorrecto =
@@ -146,10 +114,6 @@ public class AuthController : ControllerBase
 
         if (!passwordCorrecto)
         {
-            _logger.LogWarning(
-                "Inicio de sesión fallido: contraseña incorrecta para {Email}",
-                email);
-
             return Unauthorized(new
             {
                 mensaje = "Correo o contraseña incorrectos."
@@ -158,10 +122,6 @@ public class AuthController : ControllerBase
 
         if (!usuario.Activo)
         {
-            _logger.LogWarning(
-                "Inicio de sesión rechazado: cuenta desactivada para {Email}",
-                email);
-
             return Unauthorized(new
             {
                 mensaje = "La cuenta se encuentra desactivada."
@@ -173,8 +133,6 @@ public class AuthController : ControllerBase
 
         var resultado =
             _jwtService.GenerarToken(usuario, roles);
-
-        _logger.LogInformation("Inicio de sesión exitoso para {Email}", email);
 
         return Ok(new
         {
@@ -194,8 +152,6 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(clientId))
         {
-            _logger.LogError("Error de configuración: Google:ClientId no está configurado.");
-
             return StatusCode(500, new
             {
                 mensaje = "No está configurado el ClientId de Google."
@@ -219,8 +175,6 @@ public class AuthController : ControllerBase
         }
         catch (InvalidJwtException)
         {
-            _logger.LogWarning("Inicio de sesión con Google fallido: credencial inválida.");
-
             return Unauthorized(new
             {
                 mensaje = "La credencial de Google no es válida."
@@ -230,8 +184,6 @@ public class AuthController : ControllerBase
         if (string.IsNullOrWhiteSpace(payload.Email) ||
             !payload.EmailVerified)
         {
-            _logger.LogWarning("Inicio de sesión con Google fallido: correo ausente o no verificado.");
-
             return Unauthorized(new
             {
                 mensaje = "No se pudo verificar el correo de Google."
@@ -256,11 +208,6 @@ public class AuthController : ControllerBase
 
             if (!crearUsuario.Succeeded)
             {
-                _logger.LogError(
-                    "No se pudo crear el usuario de Google {Email}. Códigos: {Errores}",
-                    payload.Email,
-                    string.Join(", ", crearUsuario.Errors.Select(e => e.Code)));
-
                 return BadRequest(new
                 {
                     mensaje = "No se pudo crear la cuenta de Google.",
@@ -275,10 +222,6 @@ public class AuthController : ControllerBase
 
             if (!asignarRol.Succeeded)
             {
-                _logger.LogError(
-                    "No se pudo asignar el rol Cliente al usuario de Google {Email}. Se revierte la creación.",
-                    payload.Email);
-
                 await _userManager.DeleteAsync(usuario);
 
                 return BadRequest(new
@@ -296,10 +239,6 @@ public class AuthController : ControllerBase
 
             if (!actualizar.Succeeded)
             {
-                _logger.LogError(
-                    "No se pudo marcar como confirmado el correo del usuario {Email}.",
-                    payload.Email);
-
                 return BadRequest(new
                 {
                     mensaje = "No se pudo verificar el correo."
@@ -307,20 +246,8 @@ public class AuthController : ControllerBase
             }
         }
 
-        if (await _userManager.IsLockedOutAsync(usuario))
-        {
-            _logger.LogWarning(
-                "Intento de inicio de sesión con Google en cuenta bloqueada para {Email}. Bloqueo hasta {LockoutEnd}",
-                payload.Email,
-                usuario.LockoutEnd);
-        }
-
         if (!usuario.Activo)
         {
-            _logger.LogWarning(
-                "Inicio de sesión con Google rechazado: cuenta desactivada para {Email}",
-                payload.Email);
-
             return Unauthorized(new
             {
                 mensaje = "La cuenta se encuentra desactivada."
@@ -332,8 +259,6 @@ public class AuthController : ControllerBase
 
         var resultado =
             _jwtService.GenerarToken(usuario, roles);
-
-        _logger.LogInformation("Inicio de sesión con Google exitoso para {Email}", payload.Email);
 
         return Ok(new
         {
@@ -350,4 +275,3 @@ public class GoogleLoginDto
     [Required(ErrorMessage = "La credencial de Google es obligatoria.")]
     public string Credential { get; set; } = string.Empty;
 }
-
