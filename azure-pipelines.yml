@@ -30,6 +30,24 @@ steps:
   - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
     displayName: 'Compilar solución'
 
+  # 3.1 Ejecutar las pruebas unitarias (si alguna falla, el pipeline falla)
+  - script: >
+      dotnet test $(solution)
+      --configuration $(buildConfiguration)
+      --no-build
+      --logger trx
+      --results-directory $(Agent.TempDirectory)/TestResults
+    displayName: 'Ejecutar pruebas'
+
+  # 3.2 Publicar los resultados en la pestaña Tests (aunque las pruebas fallen)
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados de pruebas'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'VSTest'
+      testResultsFiles: '**/*.trx'
+      searchFolder: '$(Agent.TempDirectory)/TestResults'
+
   # 4. Publicar la API (solo después del merge)
   - script: >
       dotnet publish CatalogoCafeteria.Api/CatalogoCafeteria.Api.csproj
