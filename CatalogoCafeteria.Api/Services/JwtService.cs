@@ -54,6 +54,21 @@ public class JwtService
                 usuario.Email ?? string.Empty)
         };
 
+        if (!string.IsNullOrWhiteSpace(usuario.NombreCompleto))
+        {
+            var nombreCompleto = usuario.NombreCompleto.Trim();
+
+            claims.Add(
+                new Claim(
+                    "NombreCompleto",
+                    nombreCompleto));
+
+            claims.Add(
+                new Claim(
+                    JwtRegisteredClaimNames.Name,
+                    nombreCompleto));
+        }
+
         foreach (var role in roles)
         {
             claims.Add(

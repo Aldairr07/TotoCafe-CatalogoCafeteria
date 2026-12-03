@@ -1,5 +1,5 @@
+@using CatalogoCafeteria.Helpers
 @using CatalogoCafeteria.Services
-@using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Routing
 
 @inject AuthService AuthService
@@ -86,8 +86,8 @@
                         <span class="cafe-nav-usuario-icono bi bi-person-circle"
                               aria-hidden="true"></span>
                         <span class="cafe-nav-usuario-datos">
-                            <span class="cafe-nav-usuario-correo">
-                                @(authState.User.FindFirst(ClaimTypes.Email)?.Value ?? "Usuario")
+                            <span class="cafe-nav-usuario-nombre">
+                                @UsuarioDisplay.ObtenerNombre(authState.User)
                             </span>
                             <span class="cafe-nav-usuario-rol">Sesión activa</span>
                         </span>
